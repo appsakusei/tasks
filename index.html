@@ -34,9 +34,12 @@ header{padding:calc(var(--sat) + 10px) 16px 0;background:var(--bg)}
 .tab.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .tab .n{font-size:12px;opacity:.75}
 .tab.add{color:var(--accent);border-style:dashed}
-.filters{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none;align-items:center}
+.filters{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 10px;align-items:center}
+.filters .br{flex-basis:100%;height:0;margin-top:-6px}
 .filters select,.filters .sbtn{flex:none;appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--text);white-space:nowrap}
 .filters select.active,.filters .sbtn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+#fStatus{width:72px}#fWho{width:64px}#fMark{width:96px}#fDue{width:78px}
+.filters select{padding-left:8px;padding-right:8px;text-overflow:ellipsis}
 .filters .reset{flex:none;font-size:13px;color:var(--sub);padding:6px 4px;white-space:nowrap}
 #search{display:none;padding:0 0 10px}
 #search.show{display:block}
@@ -126,9 +129,10 @@ button.withic{display:inline-flex;align-items:center;gap:6px}
       <select id="fWho" aria-label="担当"></select>
       <select id="fMark" aria-label="マーク"></select>
       <select id="fDue" aria-label="期限">
-        <option value="all">期限：すべて</option><option value="over">期限切れ</option><option value="today">今日</option>
+        <option value="all">期限</option><option value="over">期限切れ</option><option value="today">今日</option>
         <option value="week">7日以内</option><option value="none">期限なし</option>
       </select>
+      <div class="br"></div>
       <button class="sbtn" id="sBtn" type="button">🔍 検索</button>
       <button class="sbtn" id="gearBtn" type="button" aria-label="設定">⚙ 設定</button>
       <button class="reset" id="reset" type="button" hidden>リセット</button>
@@ -411,7 +415,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
     who.textContent = '';
     [['all','🐻🐰'],['m', '🐻'],['f', '🐰']].forEach(([v, t]) => who.append(h('option', { value: v }, t)));
     mk.textContent = '';
-    mk.append(h('option', { value: 'all' }, 'マーク：すべて'));
+    mk.append(h('option', { value: 'all' }, 'マーク'));
     MARKS.forEach(m => mk.append(h('option', { value: m[0] }, m[1] + ' ' + m[2])));
     mk.append(h('option', { value: 'none' }, 'マークなし'));
     who.value = ui.who; mk.value = ui.mark;
