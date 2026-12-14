@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ふたりのタスク</title>
+<meta name="description" content="ふたりで使う共有タスク管理アプリ">
+<meta name="theme-color" content="#3b6ef5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="タスク">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{
+  --bg:#f5f5f7;--card:#fff;--text:#1c1c1e;--sub:#6e6e73;--line:#e3e3e8;
+  --accent:#3b6ef5;--accent-soft:#e8eeff;--danger:#d93a3a;--ok:#2fa866;
+  --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--sub:#9a9aa1;--line:#2c2c2e;--accent:#6c93ff;--accent-soft:#1d2a4d;--danger:#ff6b6b;--ok:#4cd08a}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:640px;margin:0 auto}
+header{padding:calc(var(--sat) + 10px) 16px 0;background:var(--bg)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:6px 0 8px;scrollbar-width:none}
+.tabs::-webkit-scrollbar,.filters::-webkit-scrollbar,.r2::-webkit-scrollbar{display:none}
+.tab{flex:none;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:15px;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.tab .n{font-size:12px;opacity:.75}
+.tab.add{color:var(--accent);border-style:dashed}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none;align-items:center}
+.filters select,.filters .sbtn{flex:none;appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--text);white-space:nowrap}
+.filters select.active,.filters .sbtn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.filters .reset{flex:none;font-size:13px;color:var(--sub);padding:6px 4px;white-space:nowrap}
+#search{display:none;padding:0 0 10px}
+#search.show{display:block}
+#search input{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+main{flex:1;overflow-y:auto;padding:0 16px 16px;-webkit-overflow-scrolling:touch}
+.listhead{display:flex;justify-content:space-between;align-items:center;margin:2px 0 8px;gap:12px}
+.listhead h2{margin:0;font-size:13px;color:var(--sub);font-weight:600;flex:1}
+.listhead button{font-size:13px;color:var(--accent);white-space:nowrap}
+.task{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px;border:1px solid var(--line)}
+.task.sel{border-color:var(--accent);background:var(--accent-soft)}
+.chk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--sub);margin-top:1px;display:grid;place-items:center;color:transparent;font-size:15px}
+.task.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
+.selmode .chk{border-radius:7px;border-color:var(--accent)}
+.task.sel .chk{background:var(--accent);border-color:var(--accent);color:#fff}
+.tb{flex:1;min-width:0;text-align:left}
+.tt{word-break:break-word}
+.task.done .tt{text-decoration:line-through;color:var(--sub)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px;font-size:12px;color:var(--sub)}
+.meta .mtag{background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-weight:600}
+.meta .over{color:var(--danger);font-weight:600}
+.meta .today{color:var(--accent);font-weight:600}
+.memo{margin-top:4px;font-size:13px;color:var(--sub);white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.empty{text-align:center;color:var(--sub);padding:48px 16px}
+.empty button{margin-top:12px;background:var(--accent);color:#fff;padding:10px 18px;border-radius:10px}
+.addbar{padding:8px 12px calc(var(--sab) + 8px);background:var(--bg);border-top:1px solid var(--line)}
+.r1{display:flex;gap:8px}
+.r1 input.t{flex:1;min-width:0;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.go{flex:none;width:44px;height:44px;border-radius:12px;background:var(--accent);color:#fff;font-size:22px}
+.r2{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;position:relative;display:inline-flex;align-items:center;white-space:nowrap;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px}
+.chip.set{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);font-weight:600}
+.chip input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.selbar{display:none;padding:10px 12px calc(var(--sab) + 10px);background:var(--bg);border-top:1px solid var(--line);gap:8px}
+.selbar button{flex:1;padding:12px 6px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.selbar .del{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600}
+.selbar .del:disabled{opacity:.4}
+body.selmode .addbar{display:none}
+body.selmode .selbar{display:flex}
+#sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:10}
+#sheetbg.show{display:block}
+#sheet{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,calc(100vw - 28px));max-height:calc(100dvh - 40px);background:var(--card);border-radius:18px;padding:18px 16px 16px;overflow-y:auto;z-index:11;display:none;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#sheet.show{display:block}
+#sheet label{display:block;font-size:12px;color:var(--sub);margin:12px 0 4px}
+#sheet input[type=text],#sheet input[type=password],#sheet input[type=date],#sheet textarea,#sheet select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+#sheet textarea{min-height:100px;resize:vertical}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14px;white-space:nowrap}
+.ic{display:inline-block;vertical-align:middle;border-radius:50%;flex:none;text-align:center;overflow:hidden}
+.both{display:inline-flex;gap:2px;align-items:center;vertical-align:middle}
+button.withic{display:inline-flex;align-items:center;gap:6px}
+.seg button.big{font-size:18px;padding:6px 14px}
+.seg button.on.gm{background:#2f6bff;border-color:#2f6bff}
+.seg button.on.gf{background:#e5384f;border-color:#e5384f}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.marks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.marks button{padding:8px 2px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--sub)}
+.marks button b{font-size:22px;font-weight:400;line-height:1.2}
+.marks button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.row{display:flex;gap:8px;margin-top:18px}
+.row button{flex:1;padding:12px 6px;border-radius:12px;font-weight:600;white-space:nowrap}
+.btn-p{background:var(--accent);color:#fff}
+.btn-d{background:var(--bg);color:var(--danger)}
+.btn-s{background:var(--bg)}
+.dline{display:flex;gap:8px;align-items:stretch}
+.linkbtn{flex:none;display:inline-flex;align-items:center;padding:0 14px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);text-decoration:none;font-size:14px;white-space:nowrap}
+.dline .btn-s{flex:none;padding:0 14px;border-radius:10px;white-space:nowrap;border:1px solid var(--line)}
+#sheet h3{margin:0 0 4px;font-size:17px;line-height:1.5}
+.imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.imgs .im{position:relative;width:72px;height:72px}
+.imgs img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in}
+.imgs .x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--danger);color:#fff;font-size:12px;line-height:22px}
+.addimg{margin-top:8px;display:inline-block;padding:8px 14px;border-radius:10px;border:1px dashed var(--accent);color:var(--accent);font-size:14px}
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;z-index:30;align-items:center;justify-content:center;padding:12px}
+#lightbox.show{display:flex}
+#lightbox img{max-width:100%;max-height:100%;object-fit:contain}
+#status{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 120px);background:#333;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;display:none;z-index:40;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="tabs" id="tabs"></div>
+    <div class="filters" id="filters">
+      <select id="fStatus" aria-label="状態">
+        <option value="open">未完了</option><option value="done">完了</option><option value="all">すべて</option>
+      </select>
+      <select id="fWho" aria-label="担当"></select>
+      <select id="fMark" aria-label="マーク"></select>
+      <select id="fDue" aria-label="期限">
+        <option value="all">期限：すべて</option><option value="over">期限切れ</option><option value="today">今日</option>
+        <option value="week">7日以内</option><option value="none">期限なし</option>
+      </select>
+      <button class="sbtn" id="sBtn" type="button">🔍 検索</button>
+      <button class="sbtn" id="gearBtn" type="button" aria-label="設定">⚙ 設定</button>
+      <button class="reset" id="reset" type="button" hidden>リセット</button>
+    </div>
+    <div id="search"><input id="q" type="search" placeholder="タイトル・メモを検索"></div>
+  </header>
+  <main id="main"></main>
+  <form class="addbar" id="addform" autocomplete="off">
+    <div class="r1">
+      <input class="t" id="newTitle" type="text" placeholder="タスクを追加" enterkeyhint="done" maxlength="200">
+      <button class="go" type="submit" aria-label="追加">＋</button>
+    </div>
+    <div class="r2">
+      <button type="button" class="chip" id="markBtn">🏷 マーク</button>
+      <button type="button" class="chip withic" id="whoBtn" aria-label="担当"></button>
+      <button type="button" class="chip" id="dateBtn"><span id="dateLbl">📅 期限</span></button><input type="hidden" id="newDue">
+    </div>
+  </form>
+  <div class="selbar" id="selbar">
+    <button type="button" id="selCancel">キャンセル</button>
+    <button type="button" id="selAll">全選択</button>
+    <button type="button" id="selDone">完了済み</button>
+    <button type="button" class="del" id="selDel" disabled>削除</button>
+  </div>
+</div>
+<div id="sheetbg"></div>
+<div id="sheet" role="dialog" aria-modal="true"></div>
+<div id="lightbox"><img alt=""></div>
+<div id="status"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB2ihx0FQhZTUD5bS0I7HVXD7WoijxRGBo",
+  authDomain: "appsakusei-7b807.firebaseapp.com",
+  projectId: "appsakusei-7b807",
+  storageBucket: "appsakusei-7b807.firebasestorage.app",
+  messagingSenderId: "1048985353394",
+  appId: "1:1048985353394:web:bf398d356713a90ffbddab"
+};
+
+try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js'); } catch(e){}
+
+(async function(){
+  const $ = s => document.querySelector(s);
+  const h = (tag, attrs, ...kids) => {
+    const e = document.createElement(tag);
+    for (const k in (attrs||{})) {
+      if (k === 'class') e.className = attrs[k];
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]);
+      else if (attrs[k] !== false && attrs[k] != null) e.setAttribute(k, attrs[k]);
+    }
+    for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c));
+    return e;
+  };
+  const store = {
+    get(k, d){ try { const v = localStorage.getItem('tasks.' + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+    set(k, v){ try { localStorage.setItem('tasks.' + k, JSON.stringify(v)); } catch(e){} }
+  };
+  let statusTimer;
+  function flash(msg){ const s = $('#status'); s.textContent = msg; s.style.display = 'block'; clearTimeout(statusTimer); statusTimer = setTimeout(() => s.style.display = 'none', 3000); }
+
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const todayStr = () => ymd(new Date());
+  const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+  const WD = ['日','月','火','水','木','金','土'];
+  function dueLabel(s){
+    const t = todayStr();
+    if (s === t) return '今日';
+    if (s === addDays(t, 1)) return '明日';
+    if (s === addDays(t, -1)) return '昨日';
+    const d = new Date(s + 'T00:00:00');
+    return (d.getMonth() + 1) + '/' + d.getDate() + '(' + WD[d.getDay()] + ')';
+  }
+  const newId = () => (crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10));
+
+  // おすすめマーク（普段使い向け）
+  const MARKS = [
+    ['food','🍎','食品'], ['shop','🛒','買い物'], ['daily','🧴','日用品'], ['money','💰','お金・支払い'],
+    ['go','🚗','お出かけ'], ['proc','📄','手続き・書類'], ['book','📅','予約・予定'], ['star','⭐','大事']
+  ];
+  const markIcon = id => { const m = MARKS.find(x => x[0] === id); return m ? m[1] : ''; };
+  const markName = id => { const m = MARKS.find(x => x[0] === id); return m ? m[2] : ''; };
+
+  // ---- state ----
+  let me = '';
+  let lists = [], tasks = [];
+  const ui = Object.assign({ tab: '', status: 'open', who: 'all', due: 'all', mark: 'all', q: '' }, store.get('ui', {}));
+  if (!['all','m','f'].includes(ui.who)) ui.who = 'all';
+  let loaded = { lists: false, tasks: false };
+  const saveUi = () => store.set('ui', ui);
+  let newMark = '', newWho = '';
+  let selecting = false; const sel = new Set();
+
+  const main = $('#main');
+  main.append(h('div', { class: 'empty' }, '読み込み中…'));
+
+  // ---- 初期設定（合言葉・このスマホの持ち主） ----
+  const sha = async s => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(x => x.toString(16).padStart(2, '0')).join('');
+  let sheetLock = false;
+  function setupFlow(){
+    return new Promise(resolve => {
+      let role = '';
+      const code = h('input', { type: 'text', placeholder: '6文字以上', autocapitalize: 'off', autocomplete: 'off', maxlength: '40' });
+      const seg = h('div', { class: 'seg' });
+      const draw = () => { seg.textContent = ''; [['m', '🐻'], ['f', '🐰']].forEach(([v, e]) => seg.append(h('button', { type: 'button', class: (role === v ? 'on ' : '') + 'big', onclick: () => { role = v; draw(); } }, e))); };
+      draw();
+      sheetLock = true;
+      showSheet([
+        h('h3', {}, 'はじめの設定'),
+        h('label', {}, '合言葉（2人で同じものを入れます）'),
+        code,
+        h('button', { type: 'button', class: 'btn-s', style: 'margin-top:8px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);font-size:13px', onclick: () => {
+          const ch = 'abcdefghjkmnpqrstuvwxyz23456789'; const a = new Uint32Array(12); crypto.getRandomValues(a);
+          code.value = Array.from(a).map(x => ch[x % ch.length]).join('');
+        } }, 'ランダムに作る'),
+        h('div', { style: 'font-size:12px;color:var(--sub);margin-top:6px' }, '同じ合言葉を入れた人と、タスクを共有します。他の人には教えないでください。'),
+        h('label', {}, 'このスマホを使うのは？（通知の宛先になります）'), seg,
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn-p', onclick: () => {
+          const c = code.value.trim();
+          if (c.length < 6) { flash('合言葉は6文字以上にしてください'); return; }
+          if (!role) { flash('🐻か🐰を選んでください'); return; }
+          const cfg = { code: c, role, notify: true }; store.set('cfg', cfg); sheetLock = false; closeSheet(); resolve(cfg);
+        } }, 'はじめる'))
+      ]);
+    });
+  }
+  let cfg = store.get('cfg', null);
+  if (!cfg || !cfg.code) cfg = await setupFlow();
+  const saveCfg = () => store.set('cfg', cfg);
+  const sid = (await sha('space:' + cfg.code)).slice(0, 32);
+  const topics = { m: 'tsk' + (await sha('ntfy-m:' + cfg.code)).slice(0, 24), f: 'tsk' + (await sha('ntfy-f:' + cfg.code)).slice(0, 24) };
+
+  // ---- Firebase ----
+  const fapp = initializeApp(firebaseConfig);
+  let fdb;
+  try { fdb = initializeFirestore(fapp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); } catch(e){ fdb = getFirestore(fapp); }
+  try { const cred = await signInAnonymously(getAuth(fapp)); me = cred.user.uid; }
+  catch(e){
+    main.textContent = '';
+    main.append(h('div', { class: 'empty' }, 'ログインできませんでした。通信状況と、Firebaseの「匿名ログイン」が有効か確認してください。'));
+    return;
+  }
+  const db = {
+    collection: name => ({ onSnapshot: (cb, err) => onSnapshot(collection(fdb, 'spaces', sid, name), snap => cb({ docs: snap.docs.map(d => ({ id: d.id, data: () => d.data() })), metadata: snap.metadata }), err) }),
+    doc: path => { const [c, i] = path.split('/'); const ref = doc(fdb, 'spaces', sid, c, i); return { set: d => setDoc(ref, d), update: d => updateDoc(ref, d), delete: () => deleteDoc(ref) }; }
+  };
+  const loadTimer = setTimeout(() => { if (!(loaded.lists && loaded.tasks)) { main.textContent = ''; main.append(h('div', { class: 'empty' }, '読み込めません。通信状況と、Firestoreのルール設定を確認してください。')); } }, 12000);
+
+  let firstTasks = true;
+  db.collection('lists').onSnapshot(snap => {
+    lists = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.order || 0) - (b.order || 0));
+    loaded.lists = true; renderAll();
+  }, () => flash('リストを読み込めません（Firestoreのルールを確認）'));
+  db.collection('tasks').onSnapshot(snap => {
+    tasks = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    loaded.tasks = true; renderAll();
+    if (firstTasks && !snap.metadata.fromCache) { firstTasks = false; catchUp(); }
+  }, () => flash('タスクを読み込めません（Firestoreのルールを確認）'));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && loaded.tasks) catchUp(); });
+
+  // 担当: ''=ふたり / 'm'=男(青) / 'f'=女(赤)。旧データは「ふたり」扱い
+  const effA = a => (a === 'm' || a === 'f') ? a : '';
+  const EMO = { m: '🐻', f: '🐰' };
+  const BG = { m: '#cfe0ff', f: '#ffd3d8' };
+  const NAME = { m: 'クマ', f: 'ウサギ', '': 'ふたり' };
+  const icon = (k, px) => { px = px || 22; const e = h('span', { class: 'ic', role: 'img', 'aria-label': NAME[k], style: 'width:' + px + 'px;height:' + px + 'px;font-size:' + Math.round(px * 0.72) + 'px;line-height:' + px + 'px;background:' + BG[k] }); e.textContent = EMO[k]; return e; };
+  const both = px => h('span', { class: 'both' }, icon('m', px), icon('f', px));
+  const whoNode = (a, px) => a === 'm' || a === 'f' ? icon(a, px) : both(px);
+  const whoOptions = () => [['', ''], ['m', ''], ['f', '']];
+
+
+  // ---- 通知（ntfy） ----
+  const NTFY = 'https://ntfy.sh';
+  const myRole = () => (cfg.role === 'm' || cfg.role === 'f') ? cfg.role : '';
+  const rolesOf = a => a === 'm' ? ['m'] : a === 'f' ? ['f'] : ['m', 'f'];
+  const notifyOn = () => cfg.notify !== false;
+  const listName = id => (lists.find(l => l.id === id) || {}).name || '';
+  const b64 = s => { const by = new TextEncoder().encode(s); let bin = ''; by.forEach(x => bin += String.fromCharCode(x)); return btoa(bin); };
+  const hdr = s => /^[\x20-\x7e]*$/.test(s) ? s : '=?UTF-8?B?' + b64(s) + '?=';
+  const hash32 = str => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x << 5) + x + str.charCodeAt(i)) | 0; return (x >>> 0).toString(36); };
+  async function ntfySend(role, o){
+    try {
+      const headers = { Title: hdr(o.title), Click: location.origin + location.pathname };
+      if (o.at) headers.Delay = String(Math.floor(o.at / 1000));
+      const res = await fetch(NTFY + '/' + topics[role] + (o.seq ? '/' + o.seq : ''), { method: 'POST', headers, body: o.message });
+      return res.ok;
+    } catch(e){ return false; }
+  }
+  async function ntfyCancel(role, seq){ try { await fetch(NTFY + '/' + topics[role] + '/' + seq, { method: 'DELETE' }); } catch(e){} }
+  const taskLine = t => '【' + listName(t.listId) + '】' + t.title + (t.due ? '（' + dueLabel(t.due) + '）' : '');
+  // 相手（自分以外）への即時通知
+  function notifyNow(roles, title, t){
+    if (!notifyOn()) return;
+    roles.filter(r => r !== myRole()).forEach(r => ntfySend(r, { title, message: taskLine(t) }));
+  }
+  const remKey = t => [t.due, effA(t.assignee), t.listId, t.title].join('|');
+  const inWindow = due => { const at = new Date(due + 'T08:00:00').getTime(); const d = at - Date.now(); return d > 60000 && d < 71 * 3600000 ? at : 0; };
+  const busy = new Set();
+  async function cancelReminder(t){ if (!t.rem) return; for (const r of ['m', 'f']) await ntfyCancel(r, t.id + r); }
+  // 期限の朝8時のリマインドを予約（最大3日先まで）。変更時は同じIDで上書き
+  async function reconcile(t){
+    if (!notifyOn() || busy.has(t.id)) return;
+    busy.add(t.id);
+    try {
+      const at = (!t.done && t.due) ? inWindow(t.due) : 0;
+      const key = at ? remKey(t) : '';
+      if ((t.rem || '') === key) return;
+      if (t.rem) await cancelReminder(t);
+      let ok = true;
+      if (at) {
+        const rs = rolesOf(effA(t.assignee));
+        const res = await Promise.all(rs.map(r => ntfySend(r, { seq: t.id + r, at, title: '⏰ 今日が期限', message: taskLine(t) })));
+        ok = res.every(Boolean);
+      }
+      if (ok) await db.doc('tasks/' + t.id).update({ rem: key });
+    } catch(e){} finally { busy.delete(t.id); }
+  }
+  async function catchUp(){ if (!notifyOn()) return; for (const t of tasks.slice()) if (!t.done && t.due) await reconcile(t); }
+  // 変更後の通知まわり（old: 変更前, nt: 変更後）
+  function afterChange(old, nt){
+    const before = new Set(rolesOf(effA(old.assignee))), after = rolesOf(effA(nt.assignee));
+    const added = after.filter(r => !before.has(r));
+    if (added.length) notifyNow(added, '🆕 担当になりました', nt);
+    reconcile(nt);
+  }
+
+  // ---- filtering ----
+  function activeList(){ return lists.find(l => l.id === ui.tab) || lists[0] || null; }
+  function matches(t){
+    if (ui.status === 'open' && t.done) return false;
+    if (ui.status === 'done' && !t.done) return false;
+    const a = effA(t.assignee);
+    if (ui.who === 'm' && !(a === '' || a === 'm')) return false;
+    if (ui.who === 'f' && !(a === '' || a === 'f')) return false;
+    if (ui.who === 'both' && a !== '') return false;
+    if (ui.mark === 'none' && t.mark) return false;
+    if (ui.mark !== 'all' && ui.mark !== 'none' && t.mark !== ui.mark) return false;
+    const today = todayStr();
+    if (ui.due === 'none' && t.due) return false;
+    if (ui.due === 'over' && !(t.due && t.due < today && !t.done)) return false;
+    if (ui.due === 'today' && t.due !== today) return false;
+    if (ui.due === 'week' && !(t.due && t.due >= today && t.due <= addDays(today, 7))) return false;
+    if (ui.q) { const q = ui.q.toLowerCase(); if (!((t.title || '').toLowerCase().includes(q) || (t.note || '').toLowerCase().includes(q))) return false; }
+    return true;
+  }
+  const cmp = (a, b) => {
+    if (!!a.done !== !!b.done) return a.done ? 1 : -1;
+    if (a.done && b.done) return (b.doneAt || 0) - (a.doneAt || 0);
+    if (a.due && b.due && a.due !== b.due) return a.due < b.due ? -1 : 1;
+    if (a.due && !b.due) return -1;
+    if (!a.due && b.due) return 1;
+    return (a.createdAt || 0) - (b.createdAt || 0);
+  };
+
+  // ---- render ----
+  function renderAll(){ if (!(loaded.lists && loaded.tasks)) return; clearTimeout(loadTimer); renderTabs(); renderFilters(); renderAddChips(); renderMain(); }
+
+  function renderTabs(){
+    const box = $('#tabs'); const keep = box.scrollLeft; box.textContent = '';
+    const cur = activeList();
+    for (const l of lists) {
+      const n = tasks.filter(t => t.listId === l.id && !t.done).length;
+      box.append(h('button', { class: 'tab' + (cur && cur.id === l.id ? ' on' : ''), type: 'button', onclick: () => {
+        if (selecting) return;
+        if (cur && cur.id === l.id) openListSheet(l); else { ui.tab = l.id; saveUi(); renderAll(); }
+      } }, h('span', {}, l.name), n ? h('span', { class: 'n' }, String(n)) : null));
+    }
+    box.append(h('button', { class: 'tab add', type: 'button', onclick: () => { if (!selecting) openListSheet(null); } }, '＋ リスト'));
+    box.scrollLeft = keep;
+    const on = box.querySelector('.tab.on'); if (on && !renderTabs.did) { on.scrollIntoView({ inline: 'center', block: 'nearest' }); renderTabs.did = true; }
+  }
+
+  function renderFilters(){
+    const who = $('#fWho'), mk = $('#fMark');
+    who.textContent = '';
+    [['all','🐻🐰'],['m', '🐻'],['f', '🐰']].forEach(([v, t]) => who.append(h('option', { value: v }, t)));
+    mk.textContent = '';
+    mk.append(h('option', { value: 'all' }, 'マーク：すべて'));
+    MARKS.forEach(m => mk.append(h('option', { value: m[0] }, m[1] + ' ' + m[2])));
+    mk.append(h('option', { value: 'none' }, 'マークなし'));
+    who.value = ui.who; mk.value = ui.mark;
+    $('#fStatus').value = ui.status; $('#fDue').value = ui.due;
+    $('#fStatus').classList.toggle('active', ui.status !== 'open');
+    who.classList.toggle('active', ui.who !== 'all');
+    mk.classList.toggle('active', ui.mark !== 'all');
+    $('#fDue').classList.toggle('active', ui.due !== 'all');
+    $('#sBtn').classList.toggle('active', !!ui.q);
+    $('#reset').hidden = !(ui.status !== 'open' || ui.who !== 'all' || ui.mark !== 'all' || ui.due !== 'all' || ui.q);
+  }
+
+  function renderAddChips(){
+    newWho = effA(newWho);
+    const mb = $('#markBtn'), wb = $('#whoBtn');
+    mb.textContent = newMark ? markIcon(newMark) + ' ' + markName(newMark) : '🏷 マーク';
+    mb.classList.toggle('set', !!newMark);
+    wb.textContent = ''; wb.append(whoNode(newWho, 22));
+    wb.classList.toggle('set', !!newWho); 
+  }
+
+  function renderMain(){
+    const keep = main.scrollTop; main.textContent = '';
+    document.body.classList.toggle('selmode', selecting);
+    const list = activeList();
+    if (!list) {
+      main.append(h('div', { class: 'empty' }, 'まだリストがありません。', h('br'), h('button', { type: 'button', onclick: () => openListSheet(null) }, '最初のリストを作る')));
+      return;
+    }
+    const items = tasks.filter(t => t.listId === list.id && matches(t)).sort(cmp);
+    const total = tasks.filter(t => t.listId === list.id).length;
+    if (selecting) for (const id of Array.from(sel)) if (!tasks.some(t => t.id === id)) sel.delete(id);
+    $('#selDel').textContent = '削除' + (sel.size ? '（' + sel.size + '）' : '');
+    $('#selDel').disabled = !sel.size;
+    { const vis = items.map(t => t.id); $('#selAll').textContent = vis.length && vis.every(id => sel.has(id)) ? '全解除' : '全選択'; }
+    main.append(h('div', { class: 'listhead' },
+      h('h2', {}, selecting ? sel.size + '件を選択中' : items.length + '件' + (total !== items.length ? '（全' + total + '件）' : '')),
+      selecting ? null : h('button', { type: 'button', onclick: () => { selecting = true; sel.clear(); renderMain(); } }, '選択'),
+      selecting ? null : h('button', { type: 'button', onclick: () => openListSheet(list) }, 'リスト設定')));
+    if (!items.length) main.append(h('div', { class: 'empty' }, total ? '条件に合うタスクはありません' : 'タスクがありません。下の入力欄から追加しましょう'));
+    const today = todayStr();
+    for (const t of items) {
+      const meta = [];
+      if (t.mark && markName(t.mark)) meta.push(h('span', { class: 'mtag' }, markName(t.mark)));
+      if (t.due) meta.push(h('span', { class: !t.done && t.due < today ? 'over' : (t.due === today && !t.done ? 'today' : '') }, '📅 ' + dueLabel(t.due)));
+      if (effA(t.assignee)) meta.push(h('span', {}, icon(t.assignee, 22)));
+      if (t.note) meta.push(h('span', {}, '📝 メモ'));
+      if (t.images && t.images.length) meta.push(h('span', {}, '🖼 ' + t.images.length));
+      const mk = markIcon(t.mark);
+      const row = h('div', { class: 'task' + (t.done ? ' done' : '') + (sel.has(t.id) ? ' sel' : '') },
+        h('button', { class: 'chk', type: 'button', 'aria-label': selecting ? '選択' : (t.done ? '未完了に戻す' : '完了にする'), onclick: () => selecting ? toggleSel(t.id) : toggleDone(t) }, '✓'),
+        h('button', { class: 'tb', type: 'button', onclick: () => selecting ? toggleSel(t.id) : openTaskSheet(t) },
+          h('div', { class: 'tt' }, mk ? mk + ' ' + t.title : t.title),
+          meta.length ? h('div', { class: 'meta' }, meta) : null,
+          t.note ? h('div', { class: 'memo' }, t.note) : null));
+      main.append(row);
+    }
+    main.scrollTop = keep;
+  }
+  function toggleSel(id){ if (sel.has(id)) sel.delete(id); else sel.add(id); renderMain(); }
+
+  // ---- writes ----
+  async function safe(p, okMsg){ try { await p; if (okMsg) flash(okMsg); return true; } catch(e){ flash('保存できませんでした（権限・通信・画像サイズを確認）'); return false; } }
+  async function toggleDone(t){
+    const done = !t.done;
+    const ok = await safe(db.doc('tasks/' + t.id).update({ done, doneAt: done ? Date.now() : 0 }));
+    if (ok) reconcile(Object.assign({}, t, { done }));
+  }
+
+  $('#addform').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const list = activeList(); const title = $('#newTitle').value.trim();
+    if (!list) { flash('先にリストを作ってください'); return; }
+    if (!title) return;
+    const id = newId(); const due = $('#newDue').value || '';
+    const rec = { listId: list.id, title, note: '', images: [], due, done: false, doneAt: 0, assignee: newWho, mark: newMark, createdBy: me, createdAt: Date.now() };
+    $('#newTitle').value = ''; setNewDue('');
+    const ok = await safe(db.doc('tasks/' + id).set(rec));
+    if (ok) { const nt = Object.assign({ id }, rec); notifyNow(rolesOf(rec.assignee), '🆕 新しいタスク', nt); reconcile(nt); }
+  });
+  function setNewDue(v){ $('#newDue').value = v || ''; $('#dateLbl').textContent = v ? '📅 ' + dueLabel(v) : '📅 期限'; $('#dateBtn').classList.toggle('set', !!v); }
+  $('#dateBtn').addEventListener('click', () => {
+    const t = todayStr();
+    const inp = h('input', { type: 'date', value: $('#newDue').value || '', style: 'width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);margin-top:12px' });
+    const quick = [['今日', t], ['明日', addDays(t, 1)], ['来週', addDays(t, 7)]];
+    showSheet([h('h3', {}, '期限を選ぶ'),
+      h('div', { class: 'seg', style: 'margin-top:10px' }, quick.map(([l, v]) => h('button', { type: 'button', onclick: () => { setNewDue(v); closeSheet(); } }, l))),
+      inp,
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn-s', onclick: () => { setNewDue(''); closeSheet(); } }, '期限なし'),
+        h('button', { type: 'button', class: 'btn-p', onclick: () => { setNewDue(inp.value); closeSheet(); } }, 'OK'))]);
+  });
+  $('#whoBtn').addEventListener('click', () => {
+    const opts = whoOptions(); const i = Math.max(0, opts.findIndex(o => o[0] === newWho));
+    newWho = opts[(i + 1) % opts.length][0]; renderAddChips();
+  });
+  $('#markBtn').addEventListener('click', () => {
+    pickMark(newMark, v => { newMark = v; renderAddChips(); });
+  });
+  function pickMark(cur, cb){
+    showSheet([h('h3', {}, 'マークを選ぶ'), marksGrid(cur, v => { closeSheet(); cb(v); }),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn-s', onclick: () => { closeSheet(); cb(''); } }, 'マークなし'), h('button', { type: 'button', class: 'btn-s', onclick: closeSheet }, '閉じる'))]);
+  }
+  function marksGrid(cur, onPick){
+    const g = h('div', { class: 'marks' });
+    MARKS.forEach(m => g.append(h('button', { type: 'button', class: cur === m[0] ? 'on' : '', onclick: () => onPick(cur === m[0] ? '' : m[0]) }, h('b', {}, m[1]), m[2])));
+    return g;
+  }
+
+  // ---- selection / bulk delete ----
+  $('#selCancel').addEventListener('click', () => { selecting = false; sel.clear(); renderMain(); });
+  $('#selAll').addEventListener('click', () => {
+    const list = activeList(); if (!list) return;
+    const ids = tasks.filter(t => t.listId === list.id && matches(t)).map(t => t.id);
+    if (ids.length && ids.every(id => sel.has(id))) sel.clear(); else ids.forEach(id => sel.add(id));
+    renderMain();
+  });
+  $('#selDone').addEventListener('click', () => {
+    const list = activeList(); if (!list) return;
+    ui.status = 'done'; saveUi(); sel.clear();
+    tasks.filter(t => t.listId === list.id && t.done).forEach(t => sel.add(t.id));
+    renderFilters(); renderMain();
+    if (!sel.size) flash('完了済みのタスクはありません');
+  });
+  $('#selDel').addEventListener('click', () => {
+    const ids = Array.from(sel); if (!ids.length) return;
+    confirmModal(ids.length + '件のタスクを削除しますか？', '削除する', async () => {
+      closeSheet(); let ng = 0;
+      for (const id of ids) { const tk = tasks.find(x => x.id === id); if (!(await safe(db.doc('tasks/' + id).delete()))) { ng++; break; } if (tk) cancelReminder(tk); }
+      selecting = false; sel.clear(); renderMain();
+      if (!ng) flash(ids.length + '件を削除しました');
+    });
+  });
+
+  // ---- sheets (centered modal) ----
+  function closeSheet(){ $('#sheet').classList.remove('show'); $('#sheetbg').classList.remove('show'); $('#sheet').textContent = ''; }
+  $('#sheetbg').addEventListener('click', () => { if (!sheetLock) closeSheet(); });
+  function showSheet(nodes){ const s = $('#sheet'); s.textContent = ''; s.append(...nodes); s.classList.add('show'); $('#sheetbg').classList.add('show'); s.scrollTop = 0; }
+  function confirmModal(msg, label, onYes){
+    const prev = Array.from($('#sheet').childNodes);
+    const open = $('#sheet').classList.contains('show');
+    showSheet([h('h3', {}, msg), h('div', { class: 'row' },
+      h('button', { type: 'button', class: 'btn-s', onclick: () => open ? showSheet(prev) : closeSheet() }, 'やめる'),
+      h('button', { type: 'button', class: 'btn-d', onclick: onYes }, label))]);
+  }
+  function lightbox(src){ const lb = $('#lightbox'); lb.querySelector('img').src = src; lb.classList.add('show'); }
+  $('#lightbox').addEventListener('click', () => { $('#lightbox').classList.remove('show'); $('#lightbox img').removeAttribute('src'); });
+
+  // image -> compressed JPEG data URL
+  function compress(file){
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file); const img = new Image();
+      img.onload = () => {
+        let max = 1280, q = 0.7, out = '';
+        for (let i = 0; i < 4; i++) {
+          const sc = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          out = c.toDataURL('image/jpeg', q);
+          if (out.length < 220000) break;
+          max *= 0.8; q -= 0.1;
+        }
+        URL.revokeObjectURL(url); res(out);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
+      img.src = url;
+    });
+  }
+  const MAX_IMGS = 4;
+
+  function openTaskSheet(t){
+    let assignee = effA(t.assignee), mark = t.mark || '';
+    let images = (t.images || []).slice();
+    const title = h('input', { type: 'text', value: t.title, maxlength: '200' });
+    const note = h('textarea', { placeholder: 'メモ（URL・詳細・買うものなど）' }); note.value = t.note || '';
+    const due = h('input', { type: 'date', value: t.due || '' });
+    const listSel = h('select', {}, lists.map(l => h('option', { value: l.id }, l.name))); listSel.value = t.listId;
+    const seg = h('div', { class: 'seg' });
+    const drawSeg = () => { seg.textContent = ''; whoOptions().forEach(([v, lbl]) => seg.append(h('button', { type: 'button', class: (assignee === v ? 'on ' : '') + 'withic ' + (v === 'm' ? 'gm' : v === 'f' ? 'gf' : ''), onclick: () => { assignee = v; drawSeg(); } }, whoNode(v, 28)))); };
+    drawSeg();
+    const marksBox = h('div');
+    const drawMarks = () => { marksBox.textContent = ''; marksBox.append(marksGrid(mark, v => { mark = v; drawMarks(); })); };
+    drawMarks();
+    const imgBox = h('div', { class: 'imgs' });
+    const fileIn = h('input', { type: 'file', accept: 'image/*', multiple: '', style: 'display:none' });
+    const addBtn = h('button', { type: 'button', class: 'addimg', onclick: () => fileIn.click() }, '🖼 画像を追加');
+    const drawImgs = () => {
+      imgBox.textContent = '';
+      images.forEach((src, i) => { const im = h('img', { alt: '添付画像' }); im.src = src; im.addEventListener('click', () => lightbox(src));
+        imgBox.append(h('div', { class: 'im' }, im, h('button', { type: 'button', class: 'x', 'aria-label': '画像を削除', onclick: () => { images.splice(i, 1); drawImgs(); } }, '✕'))); });
+      addBtn.style.display = images.length >= MAX_IMGS ? 'none' : '';
+    };
+    drawImgs();
+    fileIn.addEventListener('change', async () => {
+      const files = Array.from(fileIn.files || []); fileIn.value = '';
+      for (const f of files) {
+        if (images.length >= MAX_IMGS) { flash('画像は' + MAX_IMGS + '枚までです'); break; }
+        try { images.push(await compress(f)); } catch(e){ flash('画像を読み込めませんでした'); }
+      }
+      drawImgs();
+    });
+    showSheet([
+      h('h3', {}, 'タスクの編集'),
+      h('label', {}, 'タイトル'), title,
+      h('label', {}, 'マーク'), marksBox,
+      h('label', {}, '担当'), seg,
+      h('label', {}, 'メモ'), note, imgBox, addBtn, fileIn,
+      h('label', {}, '期限'), h('div', { class: 'dline' }, due, h('button', { type: 'button', class: 'btn-s', onclick: () => { due.value = ''; } }, 'クリア')),
+      h('label', {}, 'リスト'), listSel,
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn-d', onclick: () => confirmModal('このタスクを削除しますか？', '削除する', async () => { if (await safe(db.doc('tasks/' + t.id).delete())) cancelReminder(t); closeSheet(); }) }, '削除'),
+        h('button', { type: 'button', class: 'btn-s', onclick: closeSheet }, '閉じる'),
+        h('button', { type: 'button', class: 'btn-p', onclick: async () => {
+          const nt = title.value.trim(); if (!nt) { flash('タイトルを入力してください'); return; }
+          const size = images.reduce((s, x) => s + x.length, 0) + note.value.length;
+          if (size > 800000) { flash('画像が大きすぎます。枚数を減らしてください'); return; }
+          const upd = { title: nt, note: note.value, images, mark, due: due.value || '', assignee, listId: listSel.value };
+          const ok = await safe(db.doc('tasks/' + t.id).update(upd));
+          if (ok) { closeSheet(); afterChange(t, Object.assign({}, t, upd)); }
+        } }, '保存'))
+    ]);
+  }
+
+  function openListSheet(l){
+    const name = h('input', { type: 'text', value: l ? l.name : '', maxlength: '30', placeholder: 'リスト名（例：買い物、家のこと）' });
+    const nodes = [h('h3', {}, l ? 'リストの設定' : '新しいリスト'), h('label', {}, 'リスト名'), name];
+    const save = async () => {
+      const nm = name.value.trim(); if (!nm) { flash('名前を入力してください'); return; }
+      if (l) await safe(db.doc('lists/' + l.id).update({ name: nm }));
+      else { const id = newId(); const order = lists.reduce((m, x) => Math.max(m, x.order || 0), 0) + 1; await safe(db.doc('lists/' + id).set({ name: nm, order, createdAt: Date.now() })); ui.tab = id; saveUi(); }
+      closeSheet();
+    };
+    name.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+    if (l) {
+      const doneIds = tasks.filter(t => t.listId === l.id && t.done).map(t => t.id);
+      nodes.push(h('label', {}, '完了済みのタスク'));
+      nodes.push(h('button', { type: 'button', class: 'btn-d', style: 'width:100%;padding:11px;border-radius:10px;border:1px solid var(--line)', onclick: () => {
+        if (!doneIds.length) { flash('完了済みのタスクはありません'); return; }
+        confirmModal('完了済み' + doneIds.length + '件を削除しますか？', '削除する', async () => {
+          closeSheet(); for (const id of doneIds) { if (!(await safe(db.doc('tasks/' + id).delete()))) return; } flash(doneIds.length + '件を削除しました');
+        });
+      } }, '完了済みを全部削除（' + doneIds.length + '件）'));
+    }
+    const btns = [];
+    if (l) {
+      const n = tasks.filter(t => t.listId === l.id).length;
+      btns.push(h('button', { type: 'button', class: 'btn-d', onclick: () => confirmModal('「' + l.name + '」と中の' + n + '件のタスクを削除しますか？', '削除する', async () => {
+        const ids = tasks.filter(t => t.listId === l.id).map(t => t.id);
+        for (const id of ids) { const tk = tasks.find(x => x.id === id); if (await safe(db.doc('tasks/' + id).delete()) && tk) cancelReminder(tk); }
+        await safe(db.doc('lists/' + l.id).delete());
+        if (ui.tab === l.id) { ui.tab = ''; saveUi(); }
+        closeSheet();
+      }) }, 'リスト削除'));
+    }
+    btns.push(h('button', { type: 'button', class: 'btn-s', onclick: closeSheet }, '閉じる'));
+    btns.push(h('button', { type: 'button', class: 'btn-p', onclick: save }, '保存'));
+    nodes.push(h('div', { class: 'row' }, btns));
+    showSheet(nodes);
+    if (!l) setTimeout(() => name.focus(), 50);
+  }
+
+
+  // ---- 設定 ----
+  $('#gearBtn').addEventListener('click', openSettings);
+  function openSettings(){
+    const roleSeg = h('div', { class: 'seg' });
+    const topicInp = h('input', { type: 'text', readonly: '', style: 'font-size:13px' });
+    const subLink = h('a', { class: 'linkbtn', target: '_blank', rel: 'noopener' }, 'ntfyアプリで購読');
+    const drawRole = () => {
+      roleSeg.textContent = '';
+      [['m', '🐻'], ['f', '🐰']].forEach(([v, e]) => roleSeg.append(h('button', { type: 'button', class: (myRole() === v ? 'on ' : '') + 'big', onclick: () => { cfg.role = v; saveCfg(); drawRole(); } }, e)));
+      const tp = topics[myRole()] || ''; topicInp.value = tp; subLink.setAttribute('href', 'ntfy://ntfy.sh/' + tp);
+    };
+    drawRole();
+    const nBtn = h('button', { type: 'button', class: 'btn-s', style: 'width:100%;padding:11px;border-radius:10px;border:1px solid var(--line)' });
+    const drawN = () => { nBtn.textContent = notifyOn() ? '🔔 通知を送る：オン' : '🔕 通知を送る：オフ'; };
+    drawN();
+    nBtn.addEventListener('click', () => { cfg.notify = !notifyOn(); saveCfg(); drawN(); });
+    const codeInp = h('input', { type: 'password', readonly: '', value: cfg.code });
+    showSheet([
+      h('h3', {}, '設定'),
+      h('label', {}, 'このスマホを使うのは'), roleSeg,
+      h('label', {}, '通知の受け取り（ntfyアプリで購読するトピック）'), topicInp,
+      h('div', { class: 'dline', style: 'margin-top:8px' },
+        subLink,
+        h('button', { type: 'button', class: 'btn-s', onclick: async () => { try { await navigator.clipboard.writeText(topicInp.value); flash('コピーしました'); } catch(e){ flash('コピーできません。長押しでコピーしてください'); } } }, 'コピー'),
+        h('button', { type: 'button', class: 'btn-s', onclick: async () => { const ok = await ntfySend(myRole(), { title: '🔔 テスト通知', message: 'この通知が見えれば設定OKです' }); flash(ok ? 'テスト通知を送りました' : '送信できませんでした'); } }, 'テスト')),
+      h('label', {}, '通知'), nBtn,
+      h('label', {}, '合言葉'), codeInp,
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn-d', onclick: () => confirmModal('初期設定に戻しますか？（タスクは消えません）', '戻す', () => { try { localStorage.removeItem('tasks.cfg'); } catch(e){} location.reload(); }) }, '初期設定に戻す'),
+        h('button', { type: 'button', class: 'btn-p', onclick: closeSheet }, '閉じる'))
+    ]);
+  }
+
+  // ---- filter events ----
+  $('#fStatus').addEventListener('change', e => { ui.status = e.target.value; saveUi(); renderAll(); });
+  $('#fWho').addEventListener('change', e => { ui.who = e.target.value; saveUi(); renderAll(); });
+  $('#fMark').addEventListener('change', e => { ui.mark = e.target.value; saveUi(); renderAll(); });
+  $('#fDue').addEventListener('change', e => { ui.due = e.target.value; saveUi(); renderAll(); });
+  $('#sBtn').addEventListener('click', () => { const s = $('#search'); s.classList.toggle('show'); if (s.classList.contains('show')) $('#q').focus(); });
+  $('#q').value = ui.q; if (ui.q) $('#search').classList.add('show');
+  $('#q').addEventListener('input', e => { ui.q = e.target.value.trim(); saveUi(); renderFilters(); renderMain(); });
+  $('#reset').addEventListener('click', () => { ui.status = 'open'; ui.who = 'all'; ui.due = 'all'; ui.mark = 'all'; ui.q = ''; $('#q').value = ''; saveUi(); renderAll(); });
+})();
+</script>
+</body>
+</html>
