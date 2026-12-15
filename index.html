@@ -36,6 +36,7 @@ header{padding:calc(var(--sat) + 10px) 16px 0;background:var(--bg)}
 .tab .n{font-size:12px;opacity:.75}
 .tab.add{color:var(--accent);border-style:dashed}
 .filters{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 10px;align-items:center}
+.filters #sBtn{margin-left:auto}
 .filters .br{flex-basis:100%;height:0;margin-top:-6px}
 .filters select,.filters .sbtn{flex:none;appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--text);white-space:nowrap}
 .filters select.active,.filters .sbtn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
@@ -59,7 +60,9 @@ main{flex:1;overflow-y:auto;padding:0 12px 16px;-webkit-overflow-scrolling:touch
 .tt{flex:1;min-width:0;font-size:15px;line-height:1.35;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .task.done .tt{text-decoration:line-through;color:var(--sub)}
 .rt{flex:none;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);white-space:nowrap}
-.rt .mk{font-size:17px;line-height:1}
+.rt .mtag{background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:2px 6px;font-size:11px;font-weight:600}
+.rt .thumb{width:30px;height:30px;border-radius:6px;object-fit:cover;border:1px solid var(--line)}
+.rt .imgn{font-size:11px;margin-left:-3px}
 .rt .over{color:var(--danger);font-weight:600}
 .rt .today{color:var(--accent);font-weight:600}
 .empty{text-align:center;color:var(--sub);padding:48px 16px}
@@ -135,9 +138,9 @@ button.withic{display:inline-flex;align-items:center;gap:6px}
         <option value="week">7日以内</option><option value="none">期限なし</option>
       </select>
       <div class="br"></div>
-      <button class="sbtn" id="sBtn" type="button">🔍 検索</button>
       <button class="sbtn" id="gearBtn" type="button" aria-label="設定">⚙ 設定</button>
       <button class="reset" id="reset" type="button" hidden>リセット</button>
+      <button class="sbtn" id="sBtn" type="button">🔍 検索</button>
     </div>
     <div id="search"><input id="q" type="search" placeholder="タイトル・メモを検索"></div>
   </header>
@@ -229,6 +232,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
     ['go','🚗','お出かけ'], ['proc','📄','手続き・書類'], ['book','📅','予約・予定'], ['star','⭐','大事']
   ];
   const markIcon = id => { const m = MARKS.find(x => x[0] === id); return m ? m[1] : ''; };
+  const MSHORT = { food:'食品', shop:'買い物', daily:'日用品', money:'お金', go:'外出', proc:'手続き', book:'予約', star:'大事' };
   const markName = id => { const m = MARKS.find(x => x[0] === id); return m ? m[2] : ''; };
 
   // ---- state ----
@@ -472,9 +476,9 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
       if (t.due) rt.push(h('span', { class: !t.done && t.due < today ? 'over' : (t.due === today && !t.done ? 'today' : '') }, dueShort(t.due)));
       if (effA(t.assignee)) rt.push(icon(t.assignee, 20));
       const mk = markIcon(t.mark);
-      if (mk) rt.push(h('span', { class: 'mk' }, mk));
-      if (t.note) rt.push(h('span', {}, '📝'));
-      if (t.images && t.images.length) rt.push(h('span', {}, '🖼'));
+      if (mk) rt.push(h('span', { class: 'mtag' }, mk + (MSHORT[t.mark] || '')));
+      if (t.note) rt.push(h('span', { class: 'memoic', title: 'メモあり' }, '📝'));
+      if (t.images && t.images.length) { const th = h('img', { class: 'thumb', alt: '画像' }); th.src = t.images[0]; rt.push(th); if (t.images.length > 1) rt.push(h('span', { class: 'imgn' }, '+' + (t.images.length - 1))); }
       const row = h('div', { class: 'task' + (t.done ? ' done' : '') + (sel.has(t.id) ? ' sel' : '') },
         h('button', { class: 'chk', type: 'button', 'aria-label': selecting ? '選択' : (t.done ? '未完了に戻す' : '完了にする'), onclick: () => selecting ? toggleSel(t.id) : toggleDone(t) }, '✓'),
         h('button', { class: 'tb', type: 'button', onclick: () => selecting ? toggleSel(t.id) : openTaskSheet(t) },
