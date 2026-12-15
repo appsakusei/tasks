@@ -28,21 +28,19 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 input,textarea,select{font:inherit;color:inherit}
 #app{display:flex;flex-direction:column;height:100dvh;max-width:640px;margin:0 auto}
-header{padding:calc(var(--sat) + 10px) 16px 0;background:var(--bg)}
+header{padding:calc(var(--sat) + 10px) 12px 0;background:var(--bg)}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:6px 0 8px;scrollbar-width:none}
 .tabs::-webkit-scrollbar,.filters::-webkit-scrollbar,.r2::-webkit-scrollbar{display:none}
 .tab{flex:none;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:15px;white-space:nowrap;display:flex;gap:6px;align-items:center}
 .tab.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .tab .n{font-size:12px;opacity:.75}
 .tab.add{color:var(--accent);border-style:dashed}
-.filters{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 10px;align-items:center}
-.filters #sBtn{margin-left:auto}
-.filters .br{flex-basis:100%;height:0;margin-top:-6px}
-.filters select,.filters .sbtn{flex:none;appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--text);white-space:nowrap}
+.filters{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 0 10px}
+.filters select,.filters .sbtn,.filters .reset{appearance:none;-webkit-appearance:none;width:100%;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 8px;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;text-align-last:center}
 .filters select.active,.filters .sbtn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
-#fStatus{width:72px}#fWho{width:64px}#fMark{width:96px}#fDue{width:78px}
-.filters select{padding-left:8px;padding-right:8px;text-overflow:ellipsis}
-.filters .reset{flex:none;font-size:13px;color:var(--sub);padding:6px 4px;white-space:nowrap}
+#gearBtn,#sBtn{grid-column:span 2}
+.filters.hasreset #gearBtn{grid-column:span 1}
+.filters .reset{color:var(--sub)}
 #search{display:none;padding:0 0 10px}
 #search.show{display:block}
 #search input{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
@@ -137,7 +135,6 @@ button.withic{display:inline-flex;align-items:center;gap:6px}
         <option value="all">期限</option><option value="over">期限切れ</option><option value="today">今日</option>
         <option value="week">7日以内</option><option value="none">期限なし</option>
       </select>
-      <div class="br"></div>
       <button class="sbtn" id="gearBtn" type="button" aria-label="設定">⚙ 設定</button>
       <button class="reset" id="reset" type="button" hidden>リセット</button>
       <button class="sbtn" id="sBtn" type="button">🔍 検索</button>
@@ -439,7 +436,8 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
     mk.classList.toggle('active', ui.mark !== 'all');
     $('#fDue').classList.toggle('active', ui.due !== 'all');
     $('#sBtn').classList.toggle('active', !!ui.q);
-    $('#reset').hidden = !(ui.status !== 'open' || ui.who !== 'all' || ui.mark !== 'all' || ui.due !== 'all' || ui.q);
+    const anyF = ui.status !== 'open' || ui.who !== 'all' || ui.mark !== 'all' || ui.due !== 'all' || ui.q;
+    $('#reset').hidden = !anyF; $('#filters').classList.toggle('hasreset', !!anyF);
   }
 
   function renderAddChips(){
