@@ -7,6 +7,9 @@
 <meta name="description" content="ふたりで使う共有タスク管理アプリ">
 <meta name="theme-color" content="#3b6ef5">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="icon" href="icon-192.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{
-  --font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  --font:"Noto Sans JP",-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;
   --bg:#f5f5f7;--card:#fff;--text:#1c1c1e;--sub:#6e6e73;--line:#e3e3e8;
   --accent:#3b6ef5;--accent-soft:#e8eeff;--danger:#d93a3a;--ok:#2fa866;
   --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);
@@ -108,8 +111,6 @@ button.withic{display:inline-flex;align-items:center;gap:6px}
 .btn-d{background:var(--bg);color:var(--danger)}
 .btn-s{background:var(--bg)}
 .dline{display:flex;gap:8px;align-items:stretch}
-.fontbtn{text-align:left;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
-.fontbtn.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .linkbtn{flex:none;display:inline-flex;align-items:center;padding:0 14px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);text-decoration:none;font-size:14px;white-space:nowrap}
 .dline .btn-s{flex:none;padding:0 14px;border-radius:10px;white-space:nowrap;border:1px solid var(--line)}
 #sheet h3{margin:0 0 4px;font-size:17px;line-height:1.5}
@@ -237,7 +238,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
   // ---- state ----
   let me = '';
   let lists = [], tasks = [];
-  const ui = Object.assign({ tab: '', status: 'open', who: 'all', due: 'all', mark: 'all', q: '', font: 'sys' }, store.get('ui', {}));
+  const ui = Object.assign({ tab: '', status: 'open', who: 'all', due: 'all', mark: 'all', q: '' }, store.get('ui', {}));
   if (!['all','m','f'].includes(ui.who)) ui.who = 'all';
   let loaded = { lists: false, tasks: false };
   const saveUi = () => store.set('ui', ui);
@@ -393,16 +394,36 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
     if (ui.due === 'over' && !(t.due && t.due < today && !t.done)) return false;
     if (ui.due === 'today' && t.due !== today) return false;
     if (ui.due === 'week' && !(t.due && t.due >= today && t.due <= addDays(today, 7))) return false;
-    if (ui.q) { const q = ui.q.toLowerCase(); if (!((t.title || '').toLowerCase().includes(q) || (t.note || '').toLowerCase().includes(q))) return false; }
+    if (ui.q) {
+      const hay = fold((t.title || '') + ' ' + (t.note || ''));
+      if (!foldTokens(ui.q).every(w => hay.includes(w))) return false;
+    }
     return true;
   }
+  // 検索の表記ゆれ対応：全角半角・大文字小文字・ひらがな/カタカナをそろえる（設定でオフ可）
+  const fuzzyOn = () => cfg.fuzzy !== false;
+  const fold = str => {
+    let x = (str || '').toLowerCase();
+    if (fuzzyOn()) x = x.normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+    return x;
+  };
+  const foldTokens = q => fold(q).split(/\s+/).filter(Boolean);
+
+  // 並び順：基準（作成順/期限順）と向き。向きは画面の⇅で一時的に反転、初期値は設定で変更
+  let sortRev = (cfg.sortDir === 'rev');
+  const sortBy = () => cfg.sortBy === 'due' ? 'due' : 'created';
+  const sortLabel = () => sortBy() === 'due' ? (sortRev ? '期限が遠い順' : '期限が近い順') : (sortRev ? '古い順' : '新しい順');
   const cmp = (a, b) => {
     if (!!a.done !== !!b.done) return a.done ? 1 : -1;
-    if (a.done && b.done) return (b.doneAt || 0) - (a.doneAt || 0);
-    if (a.due && b.due && a.due !== b.due) return a.due < b.due ? -1 : 1;
-    if (a.due && !b.due) return -1;
-    if (!a.due && b.due) return 1;
-    return (a.createdAt || 0) - (b.createdAt || 0);
+    let r;
+    if (a.done && b.done) r = (b.doneAt || 0) - (a.doneAt || 0);
+    else if (sortBy() === 'due') {
+      if (a.due && !b.due) return -1;
+      if (!a.due && b.due) return 1;
+      r = (a.due && a.due !== b.due) ? (a.due < b.due ? -1 : 1) : (b.createdAt || 0) - (a.createdAt || 0);
+      if (a.due && b.due && a.due !== b.due) return sortRev ? -r : r;
+    } else r = (b.createdAt || 0) - (a.createdAt || 0);
+    return sortRev ? -r : r;
   };
 
   // ---- render ----
@@ -467,8 +488,8 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
     { const vis = items.map(t => t.id); $('#selAll').textContent = vis.length && vis.every(id => sel.has(id)) ? '全解除' : '全選択'; }
     main.append(h('div', { class: 'listhead' },
       h('h2', {}, selecting ? sel.size + '件を選択中' : items.length + '件' + (total !== items.length ? '（全' + total + '件）' : '')),
-      selecting ? null : h('button', { type: 'button', onclick: () => { selecting = true; sel.clear(); renderMain(); } }, '選択'),
-      selecting ? null : h('button', { type: 'button', onclick: () => openListSheet(list) }, 'リスト設定')));
+      selecting ? null : h('button', { type: 'button', onclick: () => { sortRev = !sortRev; renderMain(); } }, '⇅ ' + sortLabel()),
+      selecting ? null : h('button', { type: 'button', onclick: () => { selecting = true; sel.clear(); renderMain(); } }, '選択'),));
     if (!items.length) main.append(h('div', { class: 'empty' }, total ? '条件に合うタスクはありません' : 'タスクがありません。下の入力欄から追加しましょう'));
     const today = todayStr();
     for (const t of items) {
@@ -692,31 +713,6 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
 
 
 
-  // ---- 文字の種類 ----
-  const FONTS = [
-    ['sys', '標準（iPhone標準）', '-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif', ''],
-    ['zenmaru', 'ゼンマルゴシック（やわらかい丸ゴシック）', '"Zen Maru Gothic",sans-serif', 'Zen+Maru+Gothic:wght@400;500;700'],
-    ['mplus', 'M PLUS Rounded（かわいい丸ゴシック）', '"M PLUS Rounded 1c",sans-serif', 'M+PLUS+Rounded+1c:wght@400;500;700'],
-    ['zenkaku', 'ゼンカクゴシック（スタイリッシュ）', '"Zen Kaku Gothic New",sans-serif', 'Zen+Kaku+Gothic+New:wght@400;500;700'],
-    ['biz', 'BIZ UDPゴシック（読みやすい）', '"BIZ UDPGothic",sans-serif', 'BIZ+UDPGothic:wght@400;700'],
-    ['noto', 'Noto Sans JP（くっきり標準）', '"Noto Sans JP",sans-serif', 'Noto+Sans+JP:wght@400;500;700']
-  ];
-  const loadedFonts = new Set();
-  function loadFonts(keys){
-    const fam = FONTS.filter(f => keys.includes(f[0]) && f[3] && !loadedFonts.has(f[0]));
-    if (!fam.length) return;
-    fam.forEach(f => loadedFonts.add(f[0]));
-    const l = document.createElement('link'); l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?' + fam.map(f => 'family=' + f[3]).join('&') + '&display=swap';
-    document.head.append(l);
-  }
-  function applyFont(){
-    const f = FONTS.find(x => x[0] === ui.font) || FONTS[0];
-    loadFonts([f[0]]);
-    document.documentElement.style.setProperty('--font', f[2]);
-  }
-  applyFont();
-
   // ---- 設定 ----
   $('#gearBtn').addEventListener('click', openSettings);
   function openSettings(){
@@ -733,14 +729,19 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
     const drawN = () => { nBtn.textContent = notifyOn() ? '🔔 通知を送る：オン' : '🔕 通知を送る：オフ'; };
     drawN();
     nBtn.addEventListener('click', () => { cfg.notify = !notifyOn(); saveCfg(); drawN(); });
-    loadFonts(FONTS.map(f => f[0]));
-    const fontBox = h('div', { style: 'display:flex;flex-direction:column;gap:6px' });
-    const drawFonts = () => {
-      fontBox.textContent = '';
-      FONTS.forEach(f => fontBox.append(h('button', { type: 'button', class: 'fontbtn' + (ui.font === f[0] ? ' on' : ''), style: 'font-family:' + f[2], onclick: () => { ui.font = f[0]; saveUi(); applyFont(); drawFonts(); } },
-        h('div', { style: 'font-size:16px' }, '買い物リスト あいうえお 123'), h('div', { style: 'font-size:11px;opacity:.7;margin-top:2px' }, f[1]))));
+    const fz = h('button', { type: 'button', class: 'btn-s', style: 'width:100%;padding:11px;border-radius:10px;border:1px solid var(--line)' });
+    const drawFz = () => { fz.textContent = fuzzyOn() ? '🔎 あいまい検索：オン' : '🔎 あいまい検索：オフ'; };
+    drawFz();
+    fz.addEventListener('click', () => { cfg.fuzzy = !fuzzyOn(); saveCfg(); drawFz(); renderAll(); });
+    const sortBox = h('div');
+    const drawSort = () => {
+      sortBox.textContent = '';
+      const by = sortBy(), rev = cfg.sortDir === 'rev';
+      sortBox.append(
+        h('div', { class: 'seg' }, [['created', '作成順'], ['due', '期限順']].map(([v, l]) => h('button', { type: 'button', class: by === v ? 'on' : '', onclick: () => { cfg.sortBy = v; saveCfg(); drawSort(); renderMain(); } }, l))),
+        h('div', { class: 'seg', style: 'margin-top:6px' }, [['fwd', by === 'due' ? '期限が近い順' : '新しい順'], ['rev', by === 'due' ? '期限が遠い順' : '古い順']].map(([v, l]) => h('button', { type: 'button', class: (rev ? 'rev' : 'fwd') === v ? 'on' : '', onclick: () => { cfg.sortDir = v; saveCfg(); sortRev = (v === 'rev'); drawSort(); renderMain(); } }, l))));
     };
-    drawFonts();
+    drawSort();
     const codeInp = h('input', { type: 'password', readonly: '', value: cfg.code });
     showSheet([
       h('h3', {}, '設定'),
@@ -751,7 +752,9 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
         h('button', { type: 'button', class: 'btn-s', onclick: async () => { try { await navigator.clipboard.writeText(topicInp.value); flash('コピーしました'); } catch(e){ flash('コピーできません。長押しでコピーしてください'); } } }, 'コピー'),
         h('button', { type: 'button', class: 'btn-s', onclick: async () => { const ok = await ntfySend(myRole(), { title: '🔔 テスト通知', message: 'この通知が見えれば設定OKです' }); flash(ok ? 'テスト通知を送りました' : '送信できませんでした'); } }, 'テスト')),
       h('label', {}, '通知'), nBtn,
-      h('label', {}, '文字の種類'), fontBox,
+      h('label', {}, '検索'), fz,
+      h('div', { style: 'font-size:11px;color:var(--sub);margin-top:4px' }, 'オンにすると、ひらがな・カタカナ・全角半角・大文字小文字の違いを区別せず探します。漢字と読みの違い（例：「牛乳」と「ぎゅうにゅう」）は、区別されます。'),
+      h('label', {}, '並び順の初期値'), sortBox,
       h('label', {}, '合言葉'), codeInp,
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn-d', onclick: () => confirmModal('初期設定に戻しますか？（タスクは消えません）', '戻す', () => { try { localStorage.removeItem('tasks.cfg'); } catch(e){} location.reload(); }) }, '初期設定に戻す'),
