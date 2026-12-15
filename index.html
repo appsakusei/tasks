@@ -29,6 +29,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 input,textarea,select{font:inherit;color:inherit}
 #app{display:flex;flex-direction:column;height:100dvh;max-width:640px;margin:0 auto}
 header{padding:calc(var(--sat) + 10px) 12px 0;background:var(--bg)}
+.toprow{display:flex;align-items:center;gap:6px}
+.toprow .tabs{flex:1;min-width:0}
+.gear{flex:none;width:38px;height:38px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:19px;line-height:1;display:grid;place-items:center}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:6px 0 8px;scrollbar-width:none}
 .tabs::-webkit-scrollbar,.filters::-webkit-scrollbar,.r2::-webkit-scrollbar{display:none}
 .tab{flex:none;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:15px;white-space:nowrap;display:flex;gap:6px;align-items:center}
@@ -38,8 +41,8 @@ header{padding:calc(var(--sat) + 10px) 12px 0;background:var(--bg)}
 .filters{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 0 10px}
 .filters select,.filters .sbtn,.filters .reset{appearance:none;-webkit-appearance:none;width:100%;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 8px;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;text-align-last:center}
 .filters select.active,.filters .sbtn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
-#gearBtn,#sBtn{grid-column:span 2}
-.filters.hasreset #gearBtn{grid-column:span 1}
+#sBtn{grid-column:span 4}
+.filters.hasreset #sBtn{grid-column:span 3}
 .filters .reset{color:var(--sub)}
 #search{display:none;padding:0 0 10px}
 #search.show{display:block}
@@ -124,7 +127,7 @@ button.withic{display:inline-flex;align-items:center;gap:6px}
 <body>
 <div id="app">
   <header>
-    <div class="tabs" id="tabs"></div>
+    <div class="toprow"><div class="tabs" id="tabs"></div><button class="gear" id="gearBtn" type="button" aria-label="設定">⚙</button></div>
     <div class="filters" id="filters">
       <select id="fStatus" aria-label="状態">
         <option value="open">未完了</option><option value="done">完了</option><option value="all">すべて</option>
@@ -135,7 +138,6 @@ button.withic{display:inline-flex;align-items:center;gap:6px}
         <option value="all">期限</option><option value="over">期限切れ</option><option value="today">今日</option>
         <option value="week">7日以内</option><option value="none">期限なし</option>
       </select>
-      <button class="sbtn" id="gearBtn" type="button" aria-label="設定">⚙ 設定</button>
       <button class="reset" id="reset" type="button" hidden>リセット</button>
       <button class="sbtn" id="sBtn" type="button">🔍 検索</button>
     </div>
