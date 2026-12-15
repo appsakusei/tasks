@@ -15,6 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{
+  --font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
   --bg:#f5f5f7;--card:#fff;--text:#1c1c1e;--sub:#6e6e73;--line:#e3e3e8;
   --accent:#3b6ef5;--accent-soft:#e8eeff;--danger:#d93a3a;--ok:#2fa866;
   --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);
@@ -23,7 +24,7 @@
   :root{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--sub:#9a9aa1;--line:#2c2c2e;--accent:#6c93ff;--accent-soft:#1d2a4d;--danger:#ff6b6b;--ok:#4cd08a}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/1.4 var(--font)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 input,textarea,select{font:inherit;color:inherit}
 #app{display:flex;flex-direction:column;height:100dvh;max-width:640px;margin:0 auto}
@@ -44,24 +45,23 @@ header{padding:calc(var(--sat) + 10px) 16px 0;background:var(--bg)}
 #search{display:none;padding:0 0 10px}
 #search.show{display:block}
 #search input{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
-main{flex:1;overflow-y:auto;padding:0 16px 16px;-webkit-overflow-scrolling:touch}
+main{flex:1;overflow-y:auto;padding:0 12px 16px;-webkit-overflow-scrolling:touch}
 .listhead{display:flex;justify-content:space-between;align-items:center;margin:2px 0 8px;gap:12px}
 .listhead h2{margin:0;font-size:13px;color:var(--sub);font-weight:600;flex:1}
 .listhead button{font-size:13px;color:var(--accent);white-space:nowrap}
-.task{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px;border:1px solid var(--line)}
+.task{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:10px;padding:8px 10px;margin-bottom:6px;border:1px solid var(--line)}
 .task.sel{border-color:var(--accent);background:var(--accent-soft)}
-.chk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--sub);margin-top:1px;display:grid;place-items:center;color:transparent;font-size:15px}
+.chk{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--sub);display:grid;place-items:center;color:transparent;font-size:14px}
 .task.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
 .selmode .chk{border-radius:7px;border-color:var(--accent)}
 .task.sel .chk{background:var(--accent);border-color:var(--accent);color:#fff}
-.tb{flex:1;min-width:0;text-align:left}
-.tt{word-break:break-word}
+.tb{flex:1;min-width:0;text-align:left;display:flex;align-items:center;gap:8px}
+.tt{flex:1;min-width:0;font-size:15px;line-height:1.35;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .task.done .tt{text-decoration:line-through;color:var(--sub)}
-.meta{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px;font-size:12px;color:var(--sub)}
-.meta .mtag{background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-weight:600}
-.meta .over{color:var(--danger);font-weight:600}
-.meta .today{color:var(--accent);font-weight:600}
-.memo{margin-top:4px;font-size:13px;color:var(--sub);white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.rt{flex:none;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);white-space:nowrap}
+.rt .mk{font-size:17px;line-height:1}
+.rt .over{color:var(--danger);font-weight:600}
+.rt .today{color:var(--accent);font-weight:600}
 .empty{text-align:center;color:var(--sub);padding:48px 16px}
 .empty button{margin-top:12px;background:var(--accent);color:#fff;padding:10px 18px;border-radius:10px}
 .addbar{padding:8px 12px calc(var(--sab) + 8px);background:var(--bg);border-top:1px solid var(--line)}
@@ -104,6 +104,8 @@ button.withic{display:inline-flex;align-items:center;gap:6px}
 .btn-d{background:var(--bg);color:var(--danger)}
 .btn-s{background:var(--bg)}
 .dline{display:flex;gap:8px;align-items:stretch}
+.fontbtn{text-align:left;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.fontbtn.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .linkbtn{flex:none;display:inline-flex;align-items:center;padding:0 14px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);text-decoration:none;font-size:14px;white-space:nowrap}
 .dline .btn-s{flex:none;padding:0 14px;border-radius:10px;white-space:nowrap;border:1px solid var(--line)}
 #sheet h3{margin:0 0 4px;font-size:17px;line-height:1.5}
@@ -211,6 +213,14 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
     const d = new Date(s + 'T00:00:00');
     return (d.getMonth() + 1) + '/' + d.getDate() + '(' + WD[d.getDay()] + ')';
   }
+  function dueShort(s){
+    const t = todayStr();
+    if (s === t) return '今日';
+    if (s === addDays(t, 1)) return '明日';
+    if (s === addDays(t, -1)) return '昨日';
+    const d = new Date(s + 'T00:00:00');
+    return (d.getMonth() + 1) + '/' + d.getDate();
+  }
   const newId = () => (crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10));
 
   // おすすめマーク（普段使い向け）
@@ -224,7 +234,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
   // ---- state ----
   let me = '';
   let lists = [], tasks = [];
-  const ui = Object.assign({ tab: '', status: 'open', who: 'all', due: 'all', mark: 'all', q: '' }, store.get('ui', {}));
+  const ui = Object.assign({ tab: '', status: 'open', who: 'all', due: 'all', mark: 'all', q: '', font: 'sys' }, store.get('ui', {}));
   if (!['all','m','f'].includes(ui.who)) ui.who = 'all';
   let loaded = { lists: false, tasks: false };
   const saveUi = () => store.set('ui', ui);
@@ -458,19 +468,18 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
     if (!items.length) main.append(h('div', { class: 'empty' }, total ? '条件に合うタスクはありません' : 'タスクがありません。下の入力欄から追加しましょう'));
     const today = todayStr();
     for (const t of items) {
-      const meta = [];
-      if (t.mark && markName(t.mark)) meta.push(h('span', { class: 'mtag' }, markName(t.mark)));
-      if (t.due) meta.push(h('span', { class: !t.done && t.due < today ? 'over' : (t.due === today && !t.done ? 'today' : '') }, '📅 ' + dueLabel(t.due)));
-      if (effA(t.assignee)) meta.push(h('span', {}, icon(t.assignee, 22)));
-      if (t.note) meta.push(h('span', {}, '📝 メモ'));
-      if (t.images && t.images.length) meta.push(h('span', {}, '🖼 ' + t.images.length));
+      const rt = [];
+      if (t.due) rt.push(h('span', { class: !t.done && t.due < today ? 'over' : (t.due === today && !t.done ? 'today' : '') }, dueShort(t.due)));
+      if (effA(t.assignee)) rt.push(icon(t.assignee, 20));
       const mk = markIcon(t.mark);
+      if (mk) rt.push(h('span', { class: 'mk' }, mk));
+      if (t.note) rt.push(h('span', {}, '📝'));
+      if (t.images && t.images.length) rt.push(h('span', {}, '🖼'));
       const row = h('div', { class: 'task' + (t.done ? ' done' : '') + (sel.has(t.id) ? ' sel' : '') },
         h('button', { class: 'chk', type: 'button', 'aria-label': selecting ? '選択' : (t.done ? '未完了に戻す' : '完了にする'), onclick: () => selecting ? toggleSel(t.id) : toggleDone(t) }, '✓'),
         h('button', { class: 'tb', type: 'button', onclick: () => selecting ? toggleSel(t.id) : openTaskSheet(t) },
-          h('div', { class: 'tt' }, mk ? mk + ' ' + t.title : t.title),
-          meta.length ? h('div', { class: 'meta' }, meta) : null,
-          t.note ? h('div', { class: 'memo' }, t.note) : null));
+          h('div', { class: 'tt' }, t.title),
+          rt.length ? h('div', { class: 'rt' }, rt) : null));
       main.append(row);
     }
     main.scrollTop = keep;
@@ -678,6 +687,32 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
   }
 
 
+
+  // ---- 文字の種類 ----
+  const FONTS = [
+    ['sys', '標準（iPhone標準）', '-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif', ''],
+    ['zenmaru', 'ゼンマルゴシック（やわらかい丸ゴシック）', '"Zen Maru Gothic",sans-serif', 'Zen+Maru+Gothic:wght@400;500;700'],
+    ['mplus', 'M PLUS Rounded（かわいい丸ゴシック）', '"M PLUS Rounded 1c",sans-serif', 'M+PLUS+Rounded+1c:wght@400;500;700'],
+    ['zenkaku', 'ゼンカクゴシック（スタイリッシュ）', '"Zen Kaku Gothic New",sans-serif', 'Zen+Kaku+Gothic+New:wght@400;500;700'],
+    ['biz', 'BIZ UDPゴシック（読みやすい）', '"BIZ UDPGothic",sans-serif', 'BIZ+UDPGothic:wght@400;700'],
+    ['noto', 'Noto Sans JP（くっきり標準）', '"Noto Sans JP",sans-serif', 'Noto+Sans+JP:wght@400;500;700']
+  ];
+  const loadedFonts = new Set();
+  function loadFonts(keys){
+    const fam = FONTS.filter(f => keys.includes(f[0]) && f[3] && !loadedFonts.has(f[0]));
+    if (!fam.length) return;
+    fam.forEach(f => loadedFonts.add(f[0]));
+    const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?' + fam.map(f => 'family=' + f[3]).join('&') + '&display=swap';
+    document.head.append(l);
+  }
+  function applyFont(){
+    const f = FONTS.find(x => x[0] === ui.font) || FONTS[0];
+    loadFonts([f[0]]);
+    document.documentElement.style.setProperty('--font', f[2]);
+  }
+  applyFont();
+
   // ---- 設定 ----
   $('#gearBtn').addEventListener('click', openSettings);
   function openSettings(){
@@ -694,6 +729,14 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
     const drawN = () => { nBtn.textContent = notifyOn() ? '🔔 通知を送る：オン' : '🔕 通知を送る：オフ'; };
     drawN();
     nBtn.addEventListener('click', () => { cfg.notify = !notifyOn(); saveCfg(); drawN(); });
+    loadFonts(FONTS.map(f => f[0]));
+    const fontBox = h('div', { style: 'display:flex;flex-direction:column;gap:6px' });
+    const drawFonts = () => {
+      fontBox.textContent = '';
+      FONTS.forEach(f => fontBox.append(h('button', { type: 'button', class: 'fontbtn' + (ui.font === f[0] ? ' on' : ''), style: 'font-family:' + f[2], onclick: () => { ui.font = f[0]; saveUi(); applyFont(); drawFonts(); } },
+        h('div', { style: 'font-size:16px' }, '買い物リスト あいうえお 123'), h('div', { style: 'font-size:11px;opacity:.7;margin-top:2px' }, f[1]))));
+    };
+    drawFonts();
     const codeInp = h('input', { type: 'password', readonly: '', value: cfg.code });
     showSheet([
       h('h3', {}, '設定'),
@@ -704,6 +747,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
         h('button', { type: 'button', class: 'btn-s', onclick: async () => { try { await navigator.clipboard.writeText(topicInp.value); flash('コピーしました'); } catch(e){ flash('コピーできません。長押しでコピーしてください'); } } }, 'コピー'),
         h('button', { type: 'button', class: 'btn-s', onclick: async () => { const ok = await ntfySend(myRole(), { title: '🔔 テスト通知', message: 'この通知が見えれば設定OKです' }); flash(ok ? 'テスト通知を送りました' : '送信できませんでした'); } }, 'テスト')),
       h('label', {}, '通知'), nBtn,
+      h('label', {}, '文字の種類'), fontBox,
       h('label', {}, '合言葉'), codeInp,
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn-d', onclick: () => confirmModal('初期設定に戻しますか？（タスクは消えません）', '戻す', () => { try { localStorage.removeItem('tasks.cfg'); } catch(e){} location.reload(); }) }, '初期設定に戻す'),
