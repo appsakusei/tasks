@@ -55,6 +55,7 @@ main{flex:1;overflow-y:auto;padding:0 12px 16px;-webkit-overflow-scrolling:touch
 .listhead h2{margin:0;font-size:13px;color:var(--sub);font-weight:600;flex:1}
 .listhead button{font-size:13px;color:var(--accent);white-space:nowrap}
 .task{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:10px;padding:8px 10px;margin-bottom:6px;border:1px solid var(--line)}
+.task.pin{border-left:4px solid var(--accent)}
 .task.sel{border-color:var(--accent);background:var(--accent-soft)}
 .chk{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--sub);display:grid;place-items:center;color:transparent;font-size:14px}
 .task.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -151,6 +152,7 @@ button.withic{display:inline-flex;align-items:center;gap:6px}
       <button class="go" type="submit" aria-label="追加">＋</button>
     </div>
     <div class="r2">
+      <button type="button" class="chip" id="pinBtn">📌 ピン</button>
       <button type="button" class="chip" id="markBtn">🏷 マーク</button>
       <button type="button" class="chip withic" id="whoBtn" aria-label="担当"></button>
       <button type="button" class="chip" id="dateBtn"><span id="dateLbl">📅 期限</span></button><input type="hidden" id="newDue">
@@ -242,7 +244,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
   if (!['all','m','f'].includes(ui.who)) ui.who = 'all';
   let loaded = { lists: false, tasks: false };
   const saveUi = () => store.set('ui', ui);
-  let newMark = '', newWho = '';
+  let newMark = '', newWho = '', newPin = false;
   let selecting = false; const sel = new Set();
 
   const main = $('#main');
@@ -415,6 +417,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
   const sortLabel = () => sortBy() === 'due' ? (sortRev ? '期限が遠い順' : '期限が近い順') : (sortRev ? '古い順' : '新しい順');
   const cmp = (a, b) => {
     if (!!a.done !== !!b.done) return a.done ? 1 : -1;
+    if (!a.done && !!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
     let r;
     if (a.done && b.done) r = (b.doneAt || 0) - (a.doneAt || 0);
     else if (sortBy() === 'due') {
@@ -468,6 +471,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
     const mb = $('#markBtn'), wb = $('#whoBtn');
     mb.textContent = newMark ? markIcon(newMark) + ' ' + markName(newMark) : '🏷 マーク';
     mb.classList.toggle('set', !!newMark);
+    $('#pinBtn').classList.toggle('set', newPin);
     wb.textContent = ''; wb.append(whoNode(newWho, 22));
     wb.classList.toggle('set', !!newWho); 
   }
@@ -494,13 +498,14 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
     const today = todayStr();
     for (const t of items) {
       const rt = [];
+      if (t.pinned && !t.done) rt.push(h('span', { class: 'pinic' }, '📌'));
       if (t.due) rt.push(h('span', { class: !t.done && t.due < today ? 'over' : (t.due === today && !t.done ? 'today' : '') }, dueShort(t.due)));
       if (effA(t.assignee)) rt.push(icon(t.assignee, 20));
       const mk = markIcon(t.mark);
       if (mk) rt.push(h('span', { class: 'mtag' }, mk + (MSHORT[t.mark] || '')));
       if (t.note) rt.push(h('span', { class: 'memoic', title: 'メモあり' }, '📝'));
       if (t.images && t.images.length) { const th = h('img', { class: 'thumb', alt: '画像' }); th.src = t.images[0]; rt.push(th); if (t.images.length > 1) rt.push(h('span', { class: 'imgn' }, '+' + (t.images.length - 1))); }
-      const row = h('div', { class: 'task' + (t.done ? ' done' : '') + (sel.has(t.id) ? ' sel' : '') },
+      const row = h('div', { class: 'task' + (t.done ? ' done' : '') + (t.pinned && !t.done ? ' pin' : '') + (sel.has(t.id) ? ' sel' : '') },
         h('button', { class: 'chk', type: 'button', 'aria-label': selecting ? '選択' : (t.done ? '未完了に戻す' : '完了にする'), onclick: () => selecting ? toggleSel(t.id) : toggleDone(t) }, '✓'),
         h('button', { class: 'tb', type: 'button', onclick: () => selecting ? toggleSel(t.id) : openTaskSheet(t) },
           h('div', { class: 'tt' }, t.title),
@@ -525,7 +530,8 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
     if (!list) { flash('先にリストを作ってください'); return; }
     if (!title) return;
     const id = newId(); const due = $('#newDue').value || '';
-    const rec = { listId: list.id, title, note: '', images: [], due, done: false, doneAt: 0, assignee: newWho, mark: newMark, createdBy: me, createdAt: Date.now() };
+    const rec = { listId: list.id, title, note: '', images: [], due, done: false, doneAt: 0, assignee: newWho, mark: newMark, pinned: newPin, createdBy: me, createdAt: Date.now() };
+    newPin = false; renderAddChips();
     $('#newTitle').value = ''; setNewDue('');
     const ok = await safe(db.doc('tasks/' + id).set(rec));
     if (ok) { const nt = Object.assign({ id }, rec); notifyNow(rolesOf(rec.assignee), '🆕 新しいタスク', nt); reconcile(nt); }
@@ -542,6 +548,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
         h('button', { type: 'button', class: 'btn-s', onclick: () => { setNewDue(''); closeSheet(); } }, '期限なし'),
         h('button', { type: 'button', class: 'btn-p', onclick: () => { setNewDue(inp.value); closeSheet(); } }, 'OK'))]);
   });
+  $('#pinBtn').addEventListener('click', () => { newPin = !newPin; renderAddChips(); });
   $('#whoBtn').addEventListener('click', () => {
     const opts = whoOptions(); const i = Math.max(0, opts.findIndex(o => o[0] === newWho));
     newWho = opts[(i + 1) % opts.length][0]; renderAddChips();
@@ -621,7 +628,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
   const MAX_IMGS = 4;
 
   function openTaskSheet(t){
-    let assignee = effA(t.assignee), mark = t.mark || '';
+    let assignee = effA(t.assignee), mark = t.mark || '', pinned = !!t.pinned;
     let images = (t.images || []).slice();
     const title = h('input', { type: 'text', value: t.title, maxlength: '200' });
     const note = h('textarea', { placeholder: 'メモ（URL・詳細・買うものなど）' }); note.value = t.note || '';
@@ -630,6 +637,10 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
     const seg = h('div', { class: 'seg' });
     const drawSeg = () => { seg.textContent = ''; whoOptions().forEach(([v, lbl]) => seg.append(h('button', { type: 'button', class: (assignee === v ? 'on ' : '') + 'withic ' + (v === 'm' ? 'gm' : v === 'f' ? 'gf' : ''), onclick: () => { assignee = v; drawSeg(); } }, whoNode(v, 28)))); };
     drawSeg();
+    const pinBtn = h('button', { type: 'button', class: 'btn-s', style: 'width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--line)' });
+    const drawPin = () => { pinBtn.textContent = pinned ? '📌 ピン止め中（上に表示）' : '📌 ピン止めする'; pinBtn.style.background = pinned ? 'var(--accent-soft)' : ''; pinBtn.style.borderColor = pinned ? 'var(--accent)' : ''; pinBtn.style.color = pinned ? 'var(--accent)' : ''; };
+    drawPin();
+    pinBtn.addEventListener('click', () => { pinned = !pinned; drawPin(); });
     const marksBox = h('div');
     const drawMarks = () => { marksBox.textContent = ''; marksBox.append(marksGrid(mark, v => { mark = v; drawMarks(); })); };
     drawMarks();
@@ -654,6 +665,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
     showSheet([
       h('h3', {}, 'タスクの編集'),
       h('label', {}, 'タイトル'), title,
+      pinBtn,
       h('label', {}, 'マーク'), marksBox,
       h('label', {}, '担当'), seg,
       h('label', {}, 'メモ'), note, imgBox, addBtn, fileIn,
@@ -666,7 +678,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
           const nt = title.value.trim(); if (!nt) { flash('タイトルを入力してください'); return; }
           const size = images.reduce((s, x) => s + x.length, 0) + note.value.length;
           if (size > 800000) { flash('画像が大きすぎます。枚数を減らしてください'); return; }
-          const upd = { title: nt, note: note.value, images, mark, due: due.value || '', assignee, listId: listSel.value };
+          const upd = { title: nt, note: note.value, images, mark, pinned, due: due.value || '', assignee, listId: listSel.value };
           const ok = await safe(db.doc('tasks/' + t.id).update(upd));
           if (ok) { closeSheet(); afterChange(t, Object.assign({}, t, upd)); }
         } }, '保存'))
