@@ -405,6 +405,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
   const cmp = (a, b) => {
     if (!!a.done !== !!b.done) return a.done ? 1 : -1;
     if (!a.done && !!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+    if (ui.byMark && !a.done) { const ma = MARKS.findIndex(x => x[0] === a.mark), mb = MARKS.findIndex(x => x[0] === b.mark); const ia = ma < 0 ? 99 : ma, ib = mb < 0 ? 99 : mb; if (ia !== ib) return ia - ib; }
     let r;
     if (a.done && b.done) r = (b.doneAt || 0) - (a.doneAt || 0);
     else if (sortBy() === 'due') {
@@ -479,6 +480,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
     { const vis = items.map(t => t.id); $('#selAll').textContent = vis.length && vis.every(id => sel.has(id)) ? '全解除' : '全選択'; }
     main.append(h('div', { class: 'listhead' },
       h('h2', {}, selecting ? sel.size + '件を選択中' : items.length + '件' + (total !== items.length ? '（全' + total + '件）' : '')),
+      selecting ? null : h('button', { type: 'button', style: ui.byMark ? 'font-weight:700;background:var(--accent);color:#fff;border-radius:8px;padding:2px 8px' : '', onclick: () => { ui.byMark = !ui.byMark; saveUi(); renderMain(); } }, '🏷 マークそろえ'),
       selecting ? null : h('button', { type: 'button', onclick: () => { sortRev = !sortRev; renderMain(); } }, '⇅ ' + sortLabel()),
       selecting ? null : h('button', { type: 'button', onclick: () => { selecting = true; sel.clear(); renderMain(); } }, '選択'),));
     if (!items.length) main.append(h('div', { class: 'empty' }, total ? '条件に合うタスクはありません' : 'タスクがありません。下の入力欄から追加しましょう'));
@@ -723,7 +725,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
 
 
 
-  const APP_VER = '2026-12-19-a';
+  const APP_VER = '2026-12-19-b';
 
   // ---- 設定 ----
   $('#gearBtn').addEventListener('click', openSettings);
