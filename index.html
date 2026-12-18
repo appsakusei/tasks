@@ -6,6 +6,7 @@
 <title>ふたりのタスク</title>
 <meta name="description" content="ふたりで使う共有タスク管理アプリ">
 <meta name="theme-color" content="#3b6ef5">
+<meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -339,7 +340,8 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
   const hash32 = str => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x << 5) + x + str.charCodeAt(i)) | 0; return (x >>> 0).toString(36); };
   // ntfyのGET送信。URLを組み立てて、返事を読まない方式（no-cors）で送る
   function ntfyUrl(role, o){
-    const q = new URLSearchParams({ message: o.message, title: o.title, _: String(Date.now()) });
+    const q = new URLSearchParams({ message: o.message, title: o.title });
+    if (!o.bare) q.set('_', String(Date.now()));
     // ※ click（タップでアプリを開く）は、ntfy.sh側でgithub.ioのURLが拒否されるため付けない
     if (o.at) q.set('delay', String(Math.floor(o.at / 1000)));
     if (o.seq) q.set('sid', o.seq);
@@ -347,7 +349,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
   }
   async function ntfySend(role, o){
     try {
-      await fetch(ntfyUrl(role, o), { method: 'GET', mode: 'no-cors', cache: 'no-store', keepalive: true });
+      await fetch(ntfyUrl(role, o), { method: 'GET', mode: 'no-cors', cache: 'no-store', keepalive: true, referrerPolicy: 'no-referrer' });
       lastNtfyErr = ''; return true;
     } catch(e){ lastNtfyErr = '通信エラー（' + (e && e.message ? e.message : '') + '）'; return false; }
   }
@@ -747,7 +749,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
 
 
 
-  const APP_VER = '2026-12-18-e';
+  const APP_VER = '2026-12-18-f';
 
   // ---- 設定 ----
   $('#gearBtn').addEventListener('click', openSettings);
@@ -787,7 +789,9 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
         subLink,
         h('button', { type: 'button', class: 'btn-s', onclick: async () => { try { await navigator.clipboard.writeText(topicInp.value); flash('コピーしました'); } catch(e){ flash('コピーできません。長押しでコピーしてください'); } } }, 'コピー'),
         h('button', { type: 'button', class: 'btn-s', onclick: async () => { const ok = await ntfySend(myRole(), { title: '🔔 テスト通知', message: 'この通知が見えれば設定OKです' }); flash(ok ? 'テスト通知を送りました' : '送信できませんでした（' + lastNtfyErr + '）'); } }, 'テスト')),
-      h('a', { class: 'linkbtn', style: 'margin-top:8px;display:inline-flex', target: '_blank', rel: 'noopener', href: ntfyUrl(myRole() || 'm', { title: '🔔 確認リンクのテスト', message: 'アプリが作ったリンクからの通知です' }) }, '確認用：ブラウザで送る'),
+      h('div', { class: 'dline', style: 'margin-top:8px' },
+        h('a', { class: 'linkbtn', target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer', href: ntfyUrl(myRole() || 'm', { title: 'テスト', message: 'こんにちは', bare: true }) }, '確認1'),
+        h('a', { class: 'linkbtn', target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer', href: ntfyUrl(myRole() || 'm', { title: '🔔 確認リンクのテスト', message: 'アプリが作ったリンクからの通知です' }) }, '確認2')),
       h('label', {}, '通知'), nBtn,
       h('label', {}, '検索'), fz,
       h('div', { style: 'font-size:11px;color:var(--sub);margin-top:4px' }, 'オンにすると、ひらがな・カタカナ・全角半角・大文字小文字の違いを区別せず探します。漢字と読みの違い（例：「牛乳」と「ぎゅうにゅう」）は、区別されます。'),
