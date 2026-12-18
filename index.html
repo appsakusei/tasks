@@ -342,10 +342,17 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
       // カスタムヘッダーを使わず、クエリで指定する（ブラウザの事前確認が不要になり、より確実に送れる）
       const q = new URLSearchParams({ title: o.title, click: location.origin + location.pathname });
       if (o.at) q.set('delay', String(Math.floor(o.at / 1000)));
-      const res = await fetch(NTFY + '/' + topics[role] + (o.seq ? '/' + o.seq : '') + '?' + q.toString(), { method: 'POST', body: o.message });
-      if (!res.ok) { lastNtfyErr = 'HTTP ' + res.status; return false; }
-      lastNtfyErr = ''; return true;
-    } catch(e){ lastNtfyErr = '通信エラー：' + (e && e.message ? e.message : ''); return false; }
+      const url = NTFY + '/' + topics[role] + (o.seq ? '/' + o.seq : '') + '?' + q.toString();
+      try {
+        const res = await fetch(url, { method: 'POST', body: o.message });
+        if (!res.ok) { lastNtfyErr = 'HTTP ' + res.status; return false; }
+        lastNtfyErr = ''; return true;
+      } catch(e1) {
+        // 返事を読めないだけで送信自体はできている場合があるため、返事を読まない方式でもう一度送る
+        await fetch(url, { method: 'POST', body: o.message, mode: 'no-cors' });
+        lastNtfyErr = ''; return true;
+      }
+    } catch(e){ lastNtfyErr = '通信エラー（' + (e && e.message ? e.message : '接続できません') + '）'; return false; }
   }
   let lastNtfyErr = '';
   async function ntfyCancel(role, seq){ try { await fetch(NTFY + '/' + topics[role] + '/' + seq, { method: 'DELETE' }); } catch(e){} }
