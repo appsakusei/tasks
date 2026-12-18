@@ -342,15 +342,17 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
       const headers = { Title: hdr(o.title), Click: location.origin + location.pathname };
       if (o.at) headers.Delay = String(Math.floor(o.at / 1000));
       const res = await fetch(NTFY + '/' + topics[role] + (o.seq ? '/' + o.seq : ''), { method: 'POST', headers, body: o.message });
-      return res.ok;
-    } catch(e){ return false; }
+      if (!res.ok) { lastNtfyErr = 'HTTP ' + res.status; return false; }
+      lastNtfyErr = ''; return true;
+    } catch(e){ lastNtfyErr = '通信エラー：' + (e && e.message ? e.message : ''); return false; }
   }
+  let lastNtfyErr = '';
   async function ntfyCancel(role, seq){ try { await fetch(NTFY + '/' + topics[role] + '/' + seq, { method: 'DELETE' }); } catch(e){} }
   const taskLine = t => '【' + listName(t.listId) + '】' + t.title + (t.due ? '（' + dueLabel(t.due) + '）' : '');
   // 相手（自分以外）への即時通知
   function notifyNow(roles, title, t){
     if (!notifyOn()) return;
-    roles.filter(r => r !== myRole()).forEach(r => ntfySend(r, { title, message: taskLine(t) }));
+    roles.filter(r => r !== myRole()).forEach(async r => { if (!(await ntfySend(r, { title, message: taskLine(t) }))) flash('通知を送れませんでした（' + lastNtfyErr + '）'); });
   }
   const remKey = t => [t.due, effA(t.assignee), t.listId, t.title].join('|');
   const inWindow = due => { const at = new Date(due + 'T08:00:00').getTime(); const d = at - Date.now(); return d > 60000 && d < 71 * 3600000 ? at : 0; };
@@ -773,7 +775,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
       h('div', { class: 'dline', style: 'margin-top:8px' },
         subLink,
         h('button', { type: 'button', class: 'btn-s', onclick: async () => { try { await navigator.clipboard.writeText(topicInp.value); flash('コピーしました'); } catch(e){ flash('コピーできません。長押しでコピーしてください'); } } }, 'コピー'),
-        h('button', { type: 'button', class: 'btn-s', onclick: async () => { const ok = await ntfySend(myRole(), { title: '🔔 テスト通知', message: 'この通知が見えれば設定OKです' }); flash(ok ? 'テスト通知を送りました' : '送信できませんでした'); } }, 'テスト')),
+        h('button', { type: 'button', class: 'btn-s', onclick: async () => { const ok = await ntfySend(myRole(), { title: '🔔 テスト通知', message: 'この通知が見えれば設定OKです' }); flash(ok ? 'テスト通知を送りました' : '送信できませんでした（' + lastNtfyErr + '）'); } }, 'テスト')),
       h('label', {}, '通知'), nBtn,
       h('label', {}, '検索'), fz,
       h('div', { style: 'font-size:11px;color:var(--sub);margin-top:4px' }, 'オンにすると、ひらがな・カタカナ・全角半角・大文字小文字の違いを区別せず探します。漢字と読みの違い（例：「牛乳」と「ぎゅうにゅう」）は、区別されます。'),
