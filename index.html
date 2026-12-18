@@ -337,20 +337,19 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
   const b64 = s => { const by = new TextEncoder().encode(s); let bin = ''; by.forEach(x => bin += String.fromCharCode(x)); return btoa(bin); };
   const hdr = s => /^[\x20-\x7e]*$/.test(s) ? s : '=?UTF-8?B?' + b64(s) + '?=';
   const hash32 = str => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x << 5) + x + str.charCodeAt(i)) | 0; return (x >>> 0).toString(36); };
-  // ntfyのGET送信（画像の読み込みと同じ方式）。ブラウザの制限（CORS）を受けず、返事を読まないので確実に送れる
-  function ntfySend(role, o){
-    return new Promise(resolve => {
-      try {
-        const q = new URLSearchParams({ message: o.message, title: o.title, click: location.origin + location.pathname, _: String(Date.now()) });
-        if (o.at) q.set('delay', String(Math.floor(o.at / 1000)));
-        if (o.seq) q.set('sid', o.seq);
-        const img = new Image(); let done = false;
-        const fin = () => { if (!done) { done = true; resolve(true); } };
-        img.onload = fin; img.onerror = fin; setTimeout(fin, 5000);
-        img.src = NTFY + '/' + topics[role] + '/publish?' + q.toString();
-        lastNtfyErr = '';
-      } catch(e){ lastNtfyErr = '通信エラー（' + (e && e.message ? e.message : '') + '）'; resolve(false); }
-    });
+  // ntfyのGET送信。URLを組み立てて、返事を読まない方式（no-cors）で送る
+  function ntfyUrl(role, o){
+    const q = new URLSearchParams({ message: o.message, title: o.title, _: String(Date.now()) });
+    if (o.click !== false) q.set('click', location.origin + location.pathname);
+    if (o.at) q.set('delay', String(Math.floor(o.at / 1000)));
+    if (o.seq) q.set('sid', o.seq);
+    return NTFY + '/' + topics[role] + '/publish?' + q.toString();
+  }
+  async function ntfySend(role, o){
+    try {
+      await fetch(ntfyUrl(role, o), { method: 'GET', mode: 'no-cors', cache: 'no-store', keepalive: true });
+      lastNtfyErr = ''; return true;
+    } catch(e){ lastNtfyErr = '通信エラー（' + (e && e.message ? e.message : '') + '）'; return false; }
   }
   let lastNtfyErr = '';
   async function ntfyCancel(role, seq){ try { await fetch(NTFY + '/' + topics[role] + '/' + seq, { method: 'DELETE' }); } catch(e){} }
@@ -748,7 +747,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
 
 
 
-  const APP_VER = '2026-12-18-c';
+  const APP_VER = '2026-12-18-d';
 
   // ---- 設定 ----
   $('#gearBtn').addEventListener('click', openSettings);
@@ -788,6 +787,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
         subLink,
         h('button', { type: 'button', class: 'btn-s', onclick: async () => { try { await navigator.clipboard.writeText(topicInp.value); flash('コピーしました'); } catch(e){ flash('コピーできません。長押しでコピーしてください'); } } }, 'コピー'),
         h('button', { type: 'button', class: 'btn-s', onclick: async () => { const ok = await ntfySend(myRole(), { title: '🔔 テスト通知', message: 'この通知が見えれば設定OKです' }); flash(ok ? 'テスト通知を送りました' : '送信できませんでした（' + lastNtfyErr + '）'); } }, 'テスト')),
+      h('a', { class: 'linkbtn', style: 'margin-top:8px;display:inline-flex', target: '_blank', rel: 'noopener', href: ntfyUrl(myRole() || 'm', { title: '🔔 確認リンクのテスト', message: 'アプリが作ったリンクからの通知です' }) }, '確認用：ブラウザで送る'),
       h('label', {}, '通知'), nBtn,
       h('label', {}, '検索'), fz,
       h('div', { style: 'font-size:11px;color:var(--sub);margin-top:4px' }, 'オンにすると、ひらがな・カタカナ・全角半角・大文字小文字の違いを区別せず探します。漢字と読みの違い（例：「牛乳」と「ぎゅうにゅう」）は、区別されます。'),
