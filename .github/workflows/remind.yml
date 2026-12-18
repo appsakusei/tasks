@@ -1,0 +1,13 @@
+name: 朝のリマインド
+on:
+  schedule:
+    - cron: '0 23 * * *'   # 日本時間の朝8時ごろ
+  workflow_dispatch: {}
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node .github/scripts/remind.mjs
+        env:
+          APP_CODE: ${{ secrets.APP_CODE }}
