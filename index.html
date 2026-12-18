@@ -340,7 +340,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
   // ntfyのGET送信。URLを組み立てて、返事を読まない方式（no-cors）で送る
   function ntfyUrl(role, o){
     const q = new URLSearchParams({ message: o.message, title: o.title, _: String(Date.now()) });
-    if (o.click !== false) q.set('click', location.origin + location.pathname);
+    // ※ click（タップでアプリを開く）は、ntfy.sh側でgithub.ioのURLが拒否されるため付けない
     if (o.at) q.set('delay', String(Math.floor(o.at / 1000)));
     if (o.seq) q.set('sid', o.seq);
     return NTFY + '/' + topics[role] + '/publish?' + q.toString();
@@ -747,7 +747,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
 
 
 
-  const APP_VER = '2026-12-18-d';
+  const APP_VER = '2026-12-18-e';
 
   // ---- 設定 ----
   $('#gearBtn').addEventListener('click', openSettings);
