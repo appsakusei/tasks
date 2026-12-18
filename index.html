@@ -748,6 +748,8 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
 
 
 
+  const APP_VER = '2026-12-18-c';
+
   // ---- 設定 ----
   $('#gearBtn').addEventListener('click', openSettings);
   function openSettings(){
@@ -791,6 +793,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.j
       h('div', { style: 'font-size:11px;color:var(--sub);margin-top:4px' }, 'オンにすると、ひらがな・カタカナ・全角半角・大文字小文字の違いを区別せず探します。漢字と読みの違い（例：「牛乳」と「ぎゅうにゅう」）は、区別されます。'),
       h('label', {}, '並び順の初期値'), sortBox,
       h('label', {}, '合言葉'), codeInp,
+      h('div', { style: 'font-size:11px;color:var(--sub);margin-top:10px;text-align:right' }, 'バージョン ' + APP_VER),
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn-d', onclick: () => confirmModal('初期設定に戻しますか？（タスクは消えません）', '戻す', () => { try { localStorage.removeItem('tasks.cfg'); } catch(e){} location.reload(); }) }, '初期設定に戻す'),
         h('button', { type: 'button', class: 'btn-p', onclick: closeSheet }, '閉じる'))
